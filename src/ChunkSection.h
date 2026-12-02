@@ -31,6 +31,7 @@ namespace minecraft {
 
         void upgrade();
         void set_block_state(BlockState* state , uint8_t x , uint8_t y , uint8_t z);
+        void set_block_state_directly(std::vector<uint32_t>& vec ,  uint32_t state_id , uint16_t index);
         BlockState* get_block_state( uint8_t x , uint8_t y , uint8_t z );
     public:
         constexpr static const godot::Vector3i size = godot::Vector3i(16,16,16);

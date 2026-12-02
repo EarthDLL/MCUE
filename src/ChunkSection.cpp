@@ -1,17 +1,22 @@
 #include "Block.h"
 #include "BlockManager.h"
 #include "ChunkSection.h"
+#include <algorithm>
 #include <cstdint>
 #include <memory>
+#include <utility>
+#include <vector>
 
 
 namespace minecraft{
 
 
 ChunkSection::ChunkSection(){
+    //默认构建MIN
     blocks.resize(1);
-    palette = std::unique_ptr<BPaletteMIN>();
+    palette = std::make_unique<BPaletteMIN>(BPalette::manager -> get_block_state(0));
     block_count = size.x *size.y *size.z;
+    each_32_count = 4097; // 无论什么情况都返回0
 }
 
 void ChunkSection::set_block_state(BlockState* state , uint8_t x , uint8_t y , uint8_t z){
@@ -22,8 +27,44 @@ void ChunkSection::set_block_state(BlockState* state , uint8_t x , uint8_t y , u
     }
     uint32_t index = y * (size.x * size.z) + x * size.z + size.z;
     
-    blocks[index / each_32_count] = (state_id << (index % each_32_count * (32 / each_32_count)));
+    set_block_state_directly(blocks , state_id , index);
+    
+}
 
+void ChunkSection::set_block_state_directly(std::vector<uint32_t>& vec ,  uint32_t state_id , uint16_t index){
+    vec[index / each_32_count] = (state_id << (index % each_32_count * (32 / each_32_count)));
+}
+
+void ChunkSection::upgrade(){
+    switch(level){
+        case SECTION_LEVEL_MIN:
+            {
+            each_32_count = 8; // 16 - 4个二进制
+
+            std::vector<uint32_t> new_blocks; //数据迁移
+            new_blocks.resize(block_count / each_32_count + 1);
+            std::unique_ptr<BPaletteSMALL> new_palette = std::make_unique<BPaletteSMALL>(palette->get_block_state(0));
+
+            uint32_t new_id = new_palette->get_id(palette->get_block_state(0));
+            for(auto it = new_blocks.begin() ; it != new_blocks.end();){
+                for(int i = 0 ; i< each_32_count ; i++){
+                    *it &= ((new_id) << each_32_count * 4) ;
+                }
+                ++it;
+            }
+
+            blocks.swap(new_blocks);
+            palette = std::move(new_palette);
+
+            level = SECTION_LEVEL_SMALL;
+            }
+            break;
+        case SECTION_LEVEL_SMALL:
+            break;
+        case SECTION_LEVEL_BIG:
+            break;
+        default:break;
+    }
 }
 
 BlockState* BPalette::get_block_state(uint32_t id){
