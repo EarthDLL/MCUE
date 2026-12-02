@@ -1,0 +1,7 @@
+[gd_resource type="TextureInfo" format=3 uid="uid://dfavlrgixaonb"]
+
+[ext_resource type="Image" uid="uid://dtvodh37edeut" path="res://Resources/Textures/Blocks/dirt.png" id="1_813lj"]
+
+[resource]
+texture_id = "Dirt"
+image = ExtResource("1_813lj")

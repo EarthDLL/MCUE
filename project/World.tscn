@@ -1,0 +1,55 @@
+[gd_scene format=3 uid="uid://dpbckpcxvdl04"]
+
+[ext_resource type="FastNoiseLite" uid="uid://bmpv62n8c53lm" path="res://WorldNoise.tres" id="1_c6gwx"]
+[ext_resource type="Material" uid="uid://biiaphyafn8qi" path="res://BlockMaterial.tres" id="2_2dftf"]
+[ext_resource type="Script" uid="uid://b7dx1447it88x" path="res://Client.gd" id="2_bcbcq"]
+[ext_resource type="PackedScene" uid="uid://sphvrrqf2ujl" path="res://Characters/Player.tscn" id="4_js7pq"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_eu7l1"]
+sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+ground_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+
+[sub_resource type="Sky" id="Sky_noarx"]
+sky_material = SubResource("ProceduralSkyMaterial_eu7l1")
+
+[sub_resource type="Environment" id="Environment_p1v5b"]
+background_mode = 2
+sky = SubResource("Sky_noarx")
+glow_enabled = true
+
+[sub_resource type="BoxMesh" id="BoxMesh_wygdx"]
+
+[node name="Client" type="Client" unique_id=2022034932 node_paths=PackedStringArray("chunk_manager", "render_manager", "player")]
+chunk_manager = NodePath("ChunkManager")
+render_manager = NodePath("RenderManager")
+noise = ExtResource("1_c6gwx")
+player = NodePath("Player")
+script = ExtResource("2_bcbcq")
+
+[node name="RenderManager" type="RenderManager" parent="." unique_id=1607494788]
+material = ExtResource("2_2dftf")
+
+[node name="ChunkManager" type="ChunkManager" parent="." unique_id=18854561]
+noise = ExtResource("1_c6gwx")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=626853663]
+environment = SubResource("Environment_p1v5b")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=603945941]
+transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545, -0.50000006, 0.75, -0.43301266, 0, 0, 0)
+shadow_enabled = true
+
+[node name="Player" parent="." unique_id=1326918859 instance=ExtResource("4_js7pq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64, 70, 64)
+
+[node name="Camera3D" parent="Player" index="1" unique_id=210703572]
+transform = Transform3D(1, 0, 0, 0, 0.8338857, 0.5519369, 0, -0.5519369, 0.8338857, -1, 2, 0)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1033373347]
+transform = Transform3D(99.99999, 0, 0.03606734, 0, 100, 0, -0.03606734, 0, 99.99999, -0.945, 2.01, -20.635)
+mesh = SubResource("BoxMesh_wygdx")
+
+[node name="BlockManager" type="BlockManager" parent="." unique_id=1601782658]
+block_info_paths = Array[String](["uid://bnteip6jqls0o"])
+
+[editable path="Player"]

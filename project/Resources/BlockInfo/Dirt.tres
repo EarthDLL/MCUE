@@ -1,0 +1,8 @@
+[gd_resource type="Block" format=3 uid="uid://bnteip6jqls0o"]
+
+[sub_resource type="BlockFace" id="BlockFace_26qeq"]
+texture_ids = Array[String](["Dirt"])
+
+[resource]
+id = "minecraft:dirt"
+block_face = SubResource("BlockFace_26qeq")

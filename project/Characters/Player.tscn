@@ -1,0 +1,27 @@
+[gd_scene format=3 uid="uid://sphvrrqf2ujl"]
+
+[ext_resource type="Script" uid="uid://05da43s0gtqc" path="res://Characters/Player.gd" id="1_t8hoq"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2kpqg"]
+albedo_color = Color(0, 1, 1, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_g31yo"]
+size = Vector3(0.8, 1.7, 0.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_g31yo"]
+size = Vector3(0.8, 1.7, 0.8)
+
+[node name="Player" type="CharacterBody3D" unique_id=1326918859]
+script = ExtResource("1_t8hoq")
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1739759185]
+visible = false
+material_override = SubResource("StandardMaterial3D_2kpqg")
+mesh = SubResource("BoxMesh_g31yo")
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=210703572]
+transform = Transform3D(0.008726561, 0.55191594, -0.833854, 0, 0.8338858, 0.551937, 0.9999619, -0.004816512, 0.0072769555, -1, 2, 0)
+current = true
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=119006119]
+shape = SubResource("BoxShape3D_g31yo")

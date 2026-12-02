@@ -1,0 +1,7 @@
+[gd_resource type="TextureInfo" format=3 uid="uid://co8m0kqblffd4"]
+
+[ext_resource type="Image" uid="uid://nvr7himddspn" path="res://Resources/Textures/missing_texture.png" id="1_fgqqm"]
+
+[resource]
+texture_id = "Miss"
+image = ExtResource("1_fgqqm")

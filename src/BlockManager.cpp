@@ -1,0 +1,67 @@
+#include "BlockManager.h"
+
+#include "Block.h"
+#include "Blocks/Dirt.h"
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+
+namespace minecraft{
+
+void BlockManager::initialize_block_infos(){
+
+	uint16_t current_type_id = 0;
+	
+	add_block(std::shared_ptr<Dirt>());
+    
+	is_loaded = true;
+	BPalette::manager = this;
+}
+
+BlockState* BlockManager::get_block_state(uint32_t id){
+	if(id < block_state_count){
+		return &block_states[id];
+	}
+	return nullptr;
+}
+
+void BlockManager::add_block(std::shared_ptr<Block> block){
+	blocks.push_back(block);
+	blocks.back()->set_num_id(block_type_count);
+	block_types.push_back({block , block_type_count});
+
+	auto& block_type = block_types.back();
+	if(block_type.state_count > 0){
+		for(uint16_t index = 0;index < block_type.state_count;++index){
+			auto multiplier = index;
+			block_states.emplace_back();
+			auto& state = block_states.back();
+			state.id = block_state_count++;
+			state.block_type = &block_type;
+			state.inner_id = index;
+			state.values.reserve(block_type.property_ids.size());
+			for(uint16_t pty_index = 0 ; pty_index < block_type.property_ids.size();++pty_index){
+				state.values.emplace_back(multiplier / block_type.state_multipliers[pty_index]);
+				multiplier %= block_type.state_multipliers[pty_index];
+			}
+		}
+		block_type.default_state = &block_type.states[0];
+	}else{
+		block_type.state_count = 1;
+		block_states.emplace_back();
+		auto& state = block_states.back();
+		state.id = block_state_count++;
+		state.block_type = &block_type;
+		state.inner_id = 0;
+		block_type.default_state = &state;
+	}
+	
+
+	block_type_count ++;
+}
+
+void BlockManager::_ready(){
+	initialize_block_infos();
+}
+
+}
