@@ -30,6 +30,7 @@ compile_commands.json
 *.zip
 *.apk
 *.lib
+*.dll
 *.config
 *.creator
 *.creator.user
@@ -40,6 +41,7 @@ compile_commands.json
 
 # Other stuff
 *.log
+*.code-workspace
 
 # VSCode
 .vscode/*

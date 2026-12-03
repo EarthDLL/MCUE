@@ -1,7 +1,6 @@
 #include "Block.h"
 #include "BlockManager.h"
 #include "ChunkSection.h"
-#include <algorithm>
 #include <cstdint>
 #include <memory>
 #include <utility>
@@ -17,6 +16,7 @@ ChunkSection::ChunkSection(){
     palette = std::make_unique<BPaletteMIN>(BPalette::manager -> get_block_state(0));
     block_count = size.x *size.y *size.z;
     each_32_count = 4097; // 无论什么情况都返回0
+    each_length = 32;
 }
 
 void ChunkSection::set_block_state(BlockState* state , uint8_t x , uint8_t y , uint8_t z){
@@ -35,11 +35,21 @@ void ChunkSection::set_block_state_directly(std::vector<uint32_t>& vec ,  uint32
     vec[index / each_32_count] = (state_id << (index % each_32_count * (32 / each_32_count)));
 }
 
+BlockState* ChunkSection::get_block_state(uint16_t index){
+    uint32_t state_id = blocks[index / each_32_count] << each_length*(each_32_count - index % each_32_count - 1) >> each_length *(each_32_count-1);
+    return palette->get_block_state(state_id);
+}
+
+uint16_t ChunkSection::get_index(uint8_t x , uint8_t y , uint8_t z){
+    return y * (size.x * size.z) + x * size.z + size.z;
+}
+
 void ChunkSection::upgrade(){
     switch(level){
         case SECTION_LEVEL_MIN:
             {
             each_32_count = 8; // 16 - 4个二进制
+            each_length = 4;
 
             std::vector<uint32_t> new_blocks; //数据迁移
             new_blocks.resize(block_count / each_32_count + 1);
@@ -48,7 +58,7 @@ void ChunkSection::upgrade(){
             uint32_t new_id = new_palette->get_id(palette->get_block_state(0));
             for(auto it = new_blocks.begin() ; it != new_blocks.end();){
                 for(int i = 0 ; i< each_32_count ; i++){
-                    *it &= ((new_id) << each_32_count * 4) ;
+                    *it &= ((new_id) << (each_length * i)) ;
                 }
                 ++it;
             }
@@ -60,8 +70,50 @@ void ChunkSection::upgrade(){
             }
             break;
         case SECTION_LEVEL_SMALL:
+            {
+            uint32_t new_32_count = 4;
+            uint32_t new_each_length = 8;
+
+            std::vector<uint32_t> new_blocks;
+            new_blocks.resize(block_count / new_32_count + 1);
+            std::unique_ptr<BPaletteBIG> new_palette = std::make_unique<BPaletteBIG>(palette->get_block_state(0));
+
+            uint16_t new_size = new_blocks.size();
+            for(uint16_t uint_index = 0;uint_index<new_size;++uint_index){
+                for(int i = 0 ; i < new_32_count;++i){
+                    new_blocks[uint_index] &= ((new_palette -> get_id(get_block_state(uint_index * each_32_count + i))) << (32 / each_32_count * i));
+                }
+            }
+
+            each_32_count = new_32_count;
+            each_length = new_each_length;
+            blocks.swap(new_blocks);
+            palette = std::move(new_palette);
+
+            level = SECTION_LEVEL_BIG;
+            }
             break;
         case SECTION_LEVEL_BIG:
+            {
+            uint32_t new_32_count = 1;
+            uint32_t new_each_length = 32;
+
+            std::vector<uint32_t> new_blocks;
+            new_blocks.resize(block_count / new_32_count + 1);
+            std::unique_ptr<BPaletteGLOBAL> new_palette = std::make_unique<BPaletteGLOBAL>(palette->get_block_state(0));
+
+            uint16_t new_size = new_blocks.size();
+            for(uint16_t uint_index = 0;uint_index<new_size;++uint_index){
+                new_blocks[uint_index] = new_palette -> get_id(get_block_state(uint_index));
+            }
+
+            each_32_count = new_32_count;
+            each_length = new_each_length;
+            blocks.swap(new_blocks);
+            palette = std::move(new_palette);
+
+            level = SECTION_LEVEL_GLOBAL;
+            }
             break;
         default:break;
     }

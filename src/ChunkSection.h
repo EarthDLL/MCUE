@@ -3,7 +3,6 @@
 #include "Block.h"
 #include "godot_cpp/variant/vector3.hpp"
 #include "godot_cpp/variant/vector3i.hpp"
-#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <vector>
@@ -26,11 +25,14 @@ namespace minecraft {
         SectionLevel level = SECTION_LEVEL_MIN;
         uint32_t block_count = 0;
         uint32_t each_32_count = 1;
+        uint32_t each_length = 32;
         std::unique_ptr<BPalette> palette;
 
 
         void upgrade();
         void set_block_state(BlockState* state , uint8_t x , uint8_t y , uint8_t z);
+        uint16_t get_index(uint8_t x , uint8_t y , uint8_t z);
+        BlockState* get_block_state(uint16_t index);
         void set_block_state_directly(std::vector<uint32_t>& vec ,  uint32_t state_id , uint16_t index);
         BlockState* get_block_state( uint8_t x , uint8_t y , uint8_t z );
     public:
