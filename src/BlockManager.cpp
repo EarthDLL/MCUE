@@ -38,6 +38,7 @@ void BlockManager::add_block(std::shared_ptr<Block> block){
 			auto& state = block_states.back();
 			state.id = block_state_count++;
 			state.block_type = &block_type;
+			state.solid_type = block_type.block -> get_solid_type();
 			state.inner_id = index;
 			state.values.reserve(block_type.property_ids.size());
 			for(uint16_t pty_index = 0 ; pty_index < block_type.property_ids.size();++pty_index){
@@ -51,6 +52,7 @@ void BlockManager::add_block(std::shared_ptr<Block> block){
 		block_states.emplace_back();
 		auto& state = block_states.back();
 		state.id = block_state_count++;
+		state.solid_type = block_type.block -> get_solid_type();
 		state.block_type = &block_type;
 		state.inner_id = 0;
 		block_type.default_state = &state;

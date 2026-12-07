@@ -125,6 +125,7 @@ class BlockState{
 		uint16_t inner_id = 0;
 		std::vector<uint64_t> values;
 		BlockType* block_type;
+		Block::SolidType solid_type = Block::FULL;
 	public:
 		BlockState* set_value(string name , bool value);
 		BlockState* set_value(string name , int value);

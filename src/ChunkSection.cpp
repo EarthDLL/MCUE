@@ -19,16 +19,18 @@ ChunkSection::ChunkSection(){
     each_length = 32;
 }
 
-void ChunkSection::set_block_state(BlockState* state , uint8_t x , uint8_t y , uint8_t z){
+void ChunkSection::set_block_state(BlockState* state , uint16_t index){
     uint32_t state_id = palette -> get_id(state);
     if(state_id == -1 ){
         upgrade();
         state_id = palette -> get_id(state);
     }
-    uint32_t index = y * (size.x * size.z) + x * size.z + size.z;
     
     set_block_state_directly(blocks , state_id , index);
-    
+}
+
+void ChunkSection::set_block_state(BlockState* state , uint8_t x , uint8_t y , uint8_t z){
+    set_block_state(state , get_index(x,y,z));
 }
 
 void ChunkSection::set_block_state_directly(std::vector<uint32_t>& vec ,  uint32_t state_id , uint16_t index){
@@ -40,8 +42,12 @@ BlockState* ChunkSection::get_block_state(uint16_t index){
     return palette->get_block_state(state_id);
 }
 
+BlockState* ChunkSection::get_block_state( uint8_t x , uint8_t y , uint8_t z ){
+    return get_block_state(get_index(x,y,z));
+}
+
 uint16_t ChunkSection::get_index(uint8_t x , uint8_t y , uint8_t z){
-    return y * (size.x * size.z) + x * size.z + size.z;
+    return x * (size.y * size.z) + z * size.y + size.y;
 }
 
 void ChunkSection::upgrade(){
