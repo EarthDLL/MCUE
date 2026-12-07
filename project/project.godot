@@ -67,7 +67,7 @@ pointing/emulate_touch_from_mouse=true
 
 [minecraft]
 
-generator/base_noise=""
+generator/base_noise="uid://bmpv62n8c53lm"
 
 [physics]
 

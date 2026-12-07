@@ -1,9 +1,11 @@
 [gd_scene format=3 uid="uid://dpbckpcxvdl04"]
 
 [ext_resource type="FastNoiseLite" uid="uid://bmpv62n8c53lm" path="res://WorldNoise.tres" id="1_c6gwx"]
-[ext_resource type="Material" uid="uid://biiaphyafn8qi" path="res://BlockMaterial.tres" id="2_2dftf"]
 [ext_resource type="Script" uid="uid://b7dx1447it88x" path="res://Client.gd" id="2_bcbcq"]
 [ext_resource type="PackedScene" uid="uid://sphvrrqf2ujl" path="res://Characters/Player.tscn" id="4_js7pq"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_eu7l1"]
+texture_filter = 0
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_eu7l1"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -27,10 +29,9 @@ player = NodePath("Player")
 script = ExtResource("2_bcbcq")
 
 [node name="RenderManager" type="RenderManager" parent="." unique_id=1607494788]
-material = ExtResource("2_2dftf")
+material = SubResource("StandardMaterial3D_eu7l1")
 
 [node name="ChunkManager" type="ChunkManager" parent="." unique_id=18854561]
-noise = ExtResource("1_c6gwx")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=626853663]
 environment = SubResource("Environment_p1v5b")
@@ -50,6 +51,5 @@ transform = Transform3D(99.99999, 0, 0.03606734, 0, 100, 0, -0.03606734, 0, 99.9
 mesh = SubResource("BoxMesh_wygdx")
 
 [node name="BlockManager" type="BlockManager" parent="." unique_id=1601782658]
-block_info_paths = Array[String](["uid://bnteip6jqls0o"])
 
 [editable path="Player"]

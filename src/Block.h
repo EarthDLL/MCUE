@@ -134,6 +134,8 @@ class BlockState{
 		BlockState* set_value(string name , int value);
 		BlockState* set_value(string name , string value);
 		BlockType* get_block_type();
+
+		BlockState();
 };
 
 class BlockType{

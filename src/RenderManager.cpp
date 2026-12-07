@@ -25,6 +25,7 @@
 #include "godot_cpp/variant/callable_method_pointer.hpp"
 #include "godot_cpp/variant/packed_vector3_array.hpp"
 #include "godot_cpp/variant/packed_vector2_array.hpp"
+#include "godot_cpp/variant/string.hpp"
 #include "godot_cpp/variant/string_name.hpp"
 #include "godot_cpp/variant/utility_functions.hpp"
 #include "godot_cpp/variant/variant.hpp"
@@ -118,7 +119,7 @@ void RenderManager::_physics_process(double _delta){
             if(!it -> second.is_center_rendered){++it;continue;}
             Vector2i index = it -> first;
             if(index.x < render_from.x || index.x > render_to.x || index.y < render_from.y || index.y > render_to.y){
-                it -> second.instance -> queue_free();
+                if(it -> second.instance != nullptr){it -> second.instance -> queue_free();}
                 it = render_infos.erase(it);
             }else{
                 ++it;
@@ -160,13 +161,14 @@ void RenderManager::initialize(){
     block_uvs.clear();
 
     int cur_index = 0;
-    for(int i = 1 ; i <= BlockManager::block_state_count ; i++){
+    for(int i = 0 ; i < BlockManager::block_state_count ; ++i){
         BlockState* state = &(BlockManager::block_states[i]);
         if(state == nullptr){UtilityFunctions::print("[RDM]ERR INFO");continue;}
         block_start_uv[i] = cur_index;
 
         //固体方块(六个面)
         if(state -> solid_type == Block::FULL){
+
             BlockFace* face = state -> get_block_type() -> block -> get_block_face();
             if(face == nullptr || face -> get_texture_ids_ptr() -> size() == 0){
                 block_uvs.push_back((*uv_table)["Miss"]);
@@ -187,6 +189,7 @@ void RenderManager::initialize(){
     ENGINE = Engine::get_singleton();
     CM = dynamic_cast<ChunkManager*>(ENGINE -> get_singleton("ChunkManager"));
     if(CM == nullptr){WARN("CM not exists!");return;}
+    CM -> empty_section = new ChunkSection();
 
     is_loaded = true;
     call_deferred("set_physics_process" , true);
@@ -196,7 +199,7 @@ BlockState* get_state_from_container(SectionConatiner* container , int x ,int y 
     x += 16;
     y += 16;
     z += 16;
-    return container -> container[x/16][y/16][z/16] -> get_block_state(x%16,y%16,z%16);
+    return container -> container[y/16][x/16][z/16] -> get_block_state(x%16,y%16,z%16);
 }
 
 void RenderManager::render_chunk(Chunk* chunk ,SectionConatiner* container){
@@ -258,7 +261,7 @@ void RenderManager::render_chunk(Chunk* chunk ,SectionConatiner* container){
                         vertex_vec.push_back(base_pos + CUBE_VEC[5]);
                         uvs_vec.append_array((*uv_list)[block_uvs[block_start_uv[state -> id] + 1]]);
                     }
-                    next_state = get_state_from_container(container , x+1 , y , z-1);
+                    next_state = get_state_from_container(container , x , y , z-1);
                     if(next_state -> solid_type != Block::FULL){
                         vertex_vec.push_back(base_pos + CUBE_VEC[1]);
                         vertex_vec.push_back(base_pos + CUBE_VEC[0]);
@@ -268,7 +271,7 @@ void RenderManager::render_chunk(Chunk* chunk ,SectionConatiner* container){
                         vertex_vec.push_back(base_pos + CUBE_VEC[1]);
                         uvs_vec.append_array((*uv_list)[block_uvs[block_start_uv[state -> id] + 4]]);
                     }
-                    next_state = get_state_from_container(container , x+1 , y , z+1);
+                    next_state = get_state_from_container(container , x , y , z+1);
                     if(next_state -> solid_type != Block::FULL){
                         vertex_vec.push_back(base_pos + CUBE_VEC[2]);
                         vertex_vec.push_back(base_pos + CUBE_VEC[3]);
@@ -287,17 +290,21 @@ void RenderManager::render_chunk(Chunk* chunk ,SectionConatiner* container){
     vertexs.resize(static_cast<int>(vertex_vec.size()));
     std::copy(vertex_vec.begin(),vertex_vec.end(),vertexs.ptrw());
 
-    surface_array[Mesh::ARRAY_VERTEX] = vertexs;
-    surface_array[Mesh::ARRAY_TEX_UV] = uvs_vec;
-    MeshInstance3D* mesh_node = memnew(MeshInstance3D);
-    ArrayMesh* mesh = memnew(ArrayMesh);
-    mesh->add_surface_from_arrays(Mesh::PRIMITIVE_TRIANGLES , surface_array);
-    mesh_node -> set_mesh(mesh);
-    mesh_node-> set_material_override(material);
-    call_deferred("add_child" , mesh_node);
+    if(uvs_vec.size() > 0){
+        surface_array[Mesh::ARRAY_VERTEX] = vertexs;
+        surface_array[Mesh::ARRAY_TEX_UV] = uvs_vec;
+        MeshInstance3D* mesh_node = memnew(MeshInstance3D);
+        ArrayMesh* mesh = memnew(ArrayMesh);
+        mesh->add_surface_from_arrays(Mesh::PRIMITIVE_TRIANGLES , surface_array);
+        mesh_node -> set_mesh(mesh);
+        mesh_node-> set_material_override(material);
+        call_deferred("add_child" , mesh_node);
 
-    render_infos[chunk->chunk_index].instance = mesh_node;
+        render_infos[chunk->chunk_index].instance = mesh_node;
+    }
+
     render_infos[chunk->chunk_index].is_center_rendered = true;
+    render_infos[chunk->chunk_index].is_edge_rendered = container->edge_data;
 }
 
 void RenderManager::render(){
@@ -316,19 +323,19 @@ void RenderManager::render(){
             if(edge_chunks[0] != nullptr){
                 container.container[1][0][1] = &(edge_chunks[0] -> sections[i]);
                 container.edge_data |= (1 << 0);
-            }
+            }else{container.container[1][0][1] = CM -> empty_section;}
             if(edge_chunks[1] != nullptr){
                 container.container[1][2][1] = &(edge_chunks[1] -> sections[i]);
                 container.edge_data |= (1 << 1);
-            }
+            }else{container.container[1][2][1] = CM -> empty_section;}
             if(edge_chunks[2] != nullptr){
                 container.container[1][1][0] = &(edge_chunks[2] -> sections[i]);
                 container.edge_data |= (1 << 2);
-            }
+            }else{container.container[1][1][0] = CM -> empty_section;}
             if(edge_chunks[3] != nullptr){
                 container.container[1][1][2] = &(edge_chunks[3] -> sections[i]);
                 container.edge_data |= (1 << 3);
-            }
+            }else{container.container[1][1][2] = CM -> empty_section;}
             render_chunk(chunk , &container);
         }
     }

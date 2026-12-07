@@ -2,6 +2,7 @@
 
 #include "Block.h"
 #include "Blocks/Dirt.h"
+#include "Blocks/Air.h"
 #include <cstdint>
 #include <memory>
 
@@ -15,6 +16,7 @@ void BlockManager::initialize_block_infos(){
 
 	uint16_t current_type_id = 0;
 	
+	add_block(std::make_shared<Air>());
 	add_block(std::make_shared<Dirt>());
     
 	is_loaded = true;
@@ -34,7 +36,7 @@ void BlockManager::add_block(std::shared_ptr<Block> block){
 	block_types.push_back({block , block_type_count});
 
 	auto& block_type = block_types.back();
-	if(block_type.state_count > 0){
+	if(block_type.state_count > 1){
 		for(uint16_t index = 0;index < block_type.state_count;++index){
 			auto multiplier = index;
 			block_states.emplace_back();

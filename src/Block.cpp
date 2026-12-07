@@ -119,16 +119,21 @@ BlockType::BlockType(std::shared_ptr<Block> block , uint16_t goal_id) : id(goal_
 	property_container = &(block -> propertys);
 	this -> block = block;
 
-	property_ids.reserve(property_container -> size());
-	for(auto& property : *property_container){
-		property_ids.push_back(property -> name);
-	}
-
 	uint16_t multiplier = 1;
-	state_multipliers.resize(property_container -> size());
-	for(uint16_t index = property_container -> size() -1; index >= 0;--index){
-		state_multipliers[index] = multiplier;
-		index *= (*property_container)[index] -> get_multiplier();
+
+	if(property_container->size() > 0){
+		//处理属性
+		property_ids.reserve(property_container -> size());
+		for(auto& property : *property_container){
+			property_ids.push_back(property -> name);
+		}
+
+		
+		state_multipliers.resize(property_container -> size());
+		for(uint16_t index = property_container -> size() -1; index >= 0;--index){
+			state_multipliers[index] = multiplier;
+			index *= (*property_container)[index] -> get_multiplier();
+		}
 	}
 	state_count = multiplier;
 }
@@ -136,6 +141,10 @@ BlockType::BlockType(std::shared_ptr<Block> block , uint16_t goal_id) : id(goal_
 // --- BlockState ---
 BlockType* BlockState::get_block_type(){
 	return block_type;
+}
+
+BlockState::BlockState(){
+	
 }
 }
 

@@ -1,5 +1,6 @@
 #include "ChunkManager.h"
 #include "Chunk.h"
+#include "ChunkSection.h"
 #include "godot_cpp/classes/engine.hpp"
 #include "godot_cpp/classes/project_settings.hpp"
 #include "godot_cpp/classes/resource_loader.hpp"
@@ -20,7 +21,7 @@ Engine* ChunkManager::ENGINE = nullptr;
 
 void ChunkManager::_bind_methods(){}
 
-ChunkManager::ChunkManager() : empty_section(){
+ChunkManager::ChunkManager(){
     Engine* engine = Engine::get_singleton();
     if(engine != nullptr){
         engine -> register_singleton("ChunkManager",this);
@@ -35,6 +36,7 @@ ChunkManager::~ChunkManager(){
     if(engine != nullptr){
         engine -> unregister_singleton("ChunkManager");
     }
+    delete empty_section;
 }
 
 void ChunkManager::set_base_line_height( int new_height ){
