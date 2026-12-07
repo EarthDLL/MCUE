@@ -65,6 +65,10 @@ Backword={
 
 pointing/emulate_touch_from_mouse=true
 
+[minecraft]
+
+generator/base_noise=""
+
 [physics]
 
 3d/physics_engine="Jolt Physics"

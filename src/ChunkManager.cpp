@@ -1,17 +1,19 @@
 #include "ChunkManager.h"
 #include "Chunk.h"
 #include "godot_cpp/classes/engine.hpp"
-#include "godot_cpp/classes/noise.hpp"
-#include "godot_cpp/classes/time.hpp"
-#include "godot_cpp/core/object.hpp"
-#include "godot_cpp/variant/utility_functions.hpp"
+#include "godot_cpp/classes/project_settings.hpp"
+#include "godot_cpp/classes/resource_loader.hpp"
+#include "godot_cpp/variant/string.hpp"
+#include "godot_cpp/variant/variant.hpp"
 #include "godot_cpp/variant/vector2i.hpp"
-#include "godot_cpp/variant/vector3.hpp"
 #include "godot_cpp/variant/vector3i.hpp"
 #include <algorithm>
+#include <cstdint>
 #include <memory>
 #include <mutex>
 #include <unordered_map>
+
+namespace minecraft{
 
 Time* ChunkManager::TIME = nullptr;
 Engine* ChunkManager::ENGINE = nullptr;
@@ -33,32 +35,32 @@ ChunkManager::~ChunkManager(){
     }
 }
 
-void ChunkManager::set_base_line_height( int new_height){
+void ChunkManager::set_base_line_height( int new_height ){
     base_line_height = new_height;
 };
 
-void ChunkManager::set_base_chunk_size(Vector3i new_size){
-    new_size.x = std::max(1, new_size.x);
-    new_size.z = std::max(1, new_size.z);
-    new_size.y = std::max(1, new_size.y);
-    base_chunk_size = new_size;
+void ChunkManager::set_chunk_height(uint16_t new_height){
+    new_height -= new_height % 16;
+    if(new_height <= 0){return;}
+    chunk_height = new_height;
 };
 
-void ChunkManager::set_noise(Ref<Noise> n_noise){
-    map_noise = n_noise;
-}
-
-Ref<Noise> ChunkManager::get_noise(){
+godot::Ref<Noise> ChunkManager::get_noise(){
     return map_noise;
 }
 
 void ChunkManager::generate_chunk(Vector2i id){
     if(map_noise.is_null() || chunk_count > max_chunk_count){return;}
 
-    chunk_map.emplace(id , std::make_unique<Chunk>(base_chunk_size));
+    chunk_map.emplace(id , std::make_unique<Chunk>(chunk_height));
     chunk_map[id] -> init(id , map_noise);
     chunk_states[id].loaded = true;
     chunk_count++;
+}
+
+void ChunkManager::delete_chunk(Vector2i index){
+    chunk_map.erase(index);
+    chunk_count --;
 }
 
 void ChunkManager::ticket(Vector2i chunk_id ,int ttl){
@@ -92,7 +94,7 @@ void ChunkManager::_physics_process(double p_delta){
     //UtilityFunctions::print("Chunk Count:" , chunk_count);
 }
 
-int ChunkManager::get_chunk_count(){
+uint16_t ChunkManager::get_chunk_count(){
     return chunk_count;
 }
 
@@ -104,11 +106,6 @@ Chunk* ChunkManager::get_pin_chunk_ptr(Vector2i index,short symbol){
         result -> second.locks |= (uint32_t(1) << symbol);
     }
     return chunk_map[index].get();
-}
-
-void ChunkManager::delete_chunk(Vector2i index){
-    chunk_map.erase(index);
-    chunk_count --;
 }
 
 bool ChunkManager::is_chunk_loaded(Vector2i index){
@@ -133,36 +130,15 @@ bool ChunkManager::is_chunk_pinned(Vector2i index){
 };
 
 void ChunkManager::_ready(){
+    godot::Variant setting = godot::ProjectSettings::get_singleton() -> get_setting_with_override("minecraft/generator/base_noise");
+    godot::ResourceLoader* RL = godot::ResourceLoader::get_singleton();
+    auto res = RL->load(static_cast<godot::String>(setting));
+    map_noise = res;
     if(map_noise.is_valid()){
         is_loaded = true;
+    }else{
+        WARN("[ChunkManager]MapNoise Cannot be Loaded!")
     }
 }
 
-/* void ChunkManager::generate_chunks(Vector3 size , Ref<Noise> noise , int count = 100){
-    Time* time_obj = Time::get_singleton();
-    UtilityFunctions::print("Start");
-    UtilityFunctions::print(time_obj -> get_ticks_msec());
-    int x = int(size.x);
-    int y = int(size.y);
-    int z = int(size.z);
-    chunks.reserve(count);
-    for(int count_x = 0;count_x < count ; count_x++){
-        for(int count_y = 0;count_y < count ; count_y++){
-            Ref<Chunk> chunk = memnew(Chunk(x , y , z));
-            chunk -> init(Vector2i(count_x , count_y) , noise);
-            chunks.push_back(chunk);
-        }
-    }
-    emit_signal("loaded");
-    UtilityFunctions::print("Finish!");
-    UtilityFunctions::print(time_obj -> get_ticks_msec());
-    is_loaded = true;
-} */
-
-void ChunkManager::_bind_methods(){
-    ADD_SIGNAL(MethodInfo("loaded"));
-
-    ClassDB::bind_method(D_METHOD("get_noise") , &ChunkManager::get_noise);
-    ClassDB::bind_method(D_METHOD("set_noise" , "noise") , &ChunkManager::set_noise);
-    ADD_PROPERTY(PropertyInfo(Variant::OBJECT ,"noise" , godot::PROPERTY_HINT_RESOURCE_TYPE , "Noise") , "set_noise" , "get_noise");
 }
