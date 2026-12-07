@@ -7,11 +7,15 @@
 
 namespace minecraft{
 
+void BlockManager::_bind_methods(){
+	
+}
+
 void BlockManager::initialize_block_infos(){
 
 	uint16_t current_type_id = 0;
 	
-	add_block(std::shared_ptr<Dirt>());
+	add_block(std::make_shared<Dirt>());
     
 	is_loaded = true;
 	BPalette::manager = this;

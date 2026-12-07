@@ -16,6 +16,7 @@ class BlockState;
 class BlockManager;
 class BPaletteBIG;
 class BPaletteGLOBAL;
+class RenderManager;
 
 using string_vector = std::vector<std::string>;
 using property_vector = std::vector<std::unique_ptr<BlockProperty>>;
@@ -120,14 +121,16 @@ class BlockState{
 	friend BlockManager;
 	friend BPaletteGLOBAL;
 	friend BPaletteBIG;
+	friend RenderManager;
 	private:
 		uint32_t id = 0;
 		uint16_t inner_id = 0;
 		std::vector<uint64_t> values;
 		BlockType* block_type;
-		Block::SolidType solid_type = Block::FULL;
 	public:
-		BlockState* set_value(string name , bool value);
+		Block::SolidType solid_type = Block::FULL;
+
+		BlockState* set_value(string name , bool value);//TODO
 		BlockState* set_value(string name , int value);
 		BlockState* set_value(string name , string value);
 		BlockType* get_block_type();

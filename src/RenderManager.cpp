@@ -1,8 +1,10 @@
 #include "RenderManager.h"
+#include "ChunkSection.h"
+#include "ResManager.h"
 #include "Chunk.h"
 #include "ChunkManager.h"
-#include "ResManager.h"
 #include "Block.h"
+#include "BlockManager.h"
 #include "godot_cpp/classes/array_mesh.hpp"
 #include "godot_cpp/classes/base_material3d.hpp"
 #include "godot_cpp/classes/control.hpp"
@@ -11,7 +13,7 @@
 #include "godot_cpp/classes/mesh.hpp"
 #include "godot_cpp/classes/mesh_instance3d.hpp"
 #include "godot_cpp/classes/node3d.hpp"
-#include "godot_cpp/classes/ref.hpp"
+#include "godot_cpp/classes/Ref.hpp"
 #include "godot_cpp/classes/thread.hpp"
 #include "godot_cpp/classes/time.hpp"
 #include "godot_cpp/core/class_db.hpp"
@@ -30,7 +32,11 @@
 #include "godot_cpp/variant/vector2i.hpp"
 #include "godot_cpp/variant/vector3.hpp"
 #include "godot_cpp/variant/vector3i.hpp"
+#include <cstddef>
+#include <cstdint>
 #include <vector>
+
+namespace minecraft{
 
 static const Vector3 CUBE_VEC[] = {
     Vector3(0,1,0) , Vector3(1,1,0) , Vector3(0,1,1), Vector3(1,1,1) , Vector3(0,0,0) , Vector3(1,0,0) , Vector3(0,0,1), Vector3(1,0,1)
@@ -48,10 +54,10 @@ void RenderManager::set_player(Node3D* p){
     player = ObjRef<Node3D>(p);
 }
 
-Ref<BaseMaterial3D> RenderManager::get_material(){
+godot::Ref<BaseMaterial3D> RenderManager::get_material(){
     return material;
 }
-void RenderManager::set_material(Ref<BaseMaterial3D> new_material){
+void RenderManager::set_material(godot::Ref<BaseMaterial3D> new_material){
     material = new_material;
 }
 
@@ -105,13 +111,13 @@ void RenderManager::_physics_process(double _delta){
 
         Vector3 pos = player.get_object() -> get_position();
         Vector3i from_index = Vector3i(pos/16);
-        Vector2i from = Vector2i(from_index.x - view_range , from_index.z - view_range);
-        Vector2i to = Vector2i(from_index.x + view_range , from_index.z + view_range);
+        render_from = Vector2i(from_index.x - view_range , from_index.z - view_range);
+        render_to = Vector2i(from_index.x + view_range , from_index.z + view_range);
         //删除
         for(auto it = render_infos.begin() ; it != render_infos.end() ;){
             if(!it -> second.is_center_rendered){++it;continue;}
             Vector2i index = it -> first;
-            if(index.x < from.x || index.x > to.x || index.y < from.y || index.y > to.y){
+            if(index.x < render_from.x || index.x > render_to.x || index.y < render_from.y || index.y > render_to.y){
                 it -> second.instance -> queue_free();
                 it = render_infos.erase(it);
             }else{
@@ -121,13 +127,23 @@ void RenderManager::_physics_process(double _delta){
         UtilityFunctions::print("Render Count" , render_infos.size());
 
         //渲染
-        for(int x = from.x ; x <= to.x;x++){
-            for(int y = from.y ; y <= to.y;y++){
+        for(int x = render_from.x; x <= render_to.x;x++){
+            for(int y = render_from.y; y <= render_to.y;y++){
                 auto index = Vector2i(x,y);
                 CM->ticket(index , 2000);
-                if(render_infos[index].is_center_rendered){continue;}
+
                 Chunk* chunk = CM->get_pin_chunk_ptr(index,LOCK_SYMBOL);
-                if(chunk != nullptr){
+                if(chunk == nullptr){continue;}
+
+                auto render_info = render_infos[index];
+                if(render_info.is_center_rendered && render_info.is_edge_rendered == 15){continue;}//15 - 4个二进制1
+
+                if(!render_info.is_center_rendered || 
+                    ((render_info.is_edge_rendered & 1) == 0) && (CM -> get_pin_chunk_ptr(Vector2i(x-1,y) , LOCK_SYMBOL) != nullptr) ||
+                    ((render_info.is_edge_rendered & (1 << 1)) == 0) && (CM -> get_pin_chunk_ptr(Vector2i(x+1,y) , LOCK_SYMBOL) != nullptr) ||
+                    ((render_info.is_edge_rendered & (1 << 2)) == 0) && (CM -> get_pin_chunk_ptr(Vector2i(x,y-1) , LOCK_SYMBOL) != nullptr) ||
+                    ((render_info.is_edge_rendered & (1 << 3)) == 0) && (CM -> get_pin_chunk_ptr(Vector2i(x,y+1) , LOCK_SYMBOL) != nullptr)
+                ){
                     render_pool.push_back(chunk);
                 }
             }
@@ -139,20 +155,20 @@ void RenderManager::_physics_process(double _delta){
 
 void RenderManager::initialize(){
     block_start_uv.clear();
-    block_start_uv.resize(BlockManager::block_type_count + 1);
+    block_start_uv.resize(BlockManager::block_state_count + 1);
     block_start_uv[0] = -1;
     block_uvs.clear();
 
     int cur_index = 0;
-    for(int i = 1 ; i <= BlockManager::block_type_count ; i++){
-        Ref<Block> info = BlockManager::block_infos[i];
-        if(info.is_null()){UtilityFunctions::print("ERR INFO");continue;}
-        block_start_uv[info -> get_inner_id()] = cur_index;
+    for(int i = 1 ; i <= BlockManager::block_state_count ; i++){
+        BlockState* state = &(BlockManager::block_states[i]);
+        if(state == nullptr){UtilityFunctions::print("[RDM]ERR INFO");continue;}
+        block_start_uv[i] = cur_index;
 
         //固体方块(六个面)
-        if(info -> get_solid()){
-            Ref<BlockFace> face = info -> get_block_face();
-            if(face.is_null() || face -> get_texture_ids_ptr() -> size() == 0){
+        if(state -> solid_type == Block::FULL){
+            BlockFace* face = state -> get_block_type() -> block -> get_block_face();
+            if(face == nullptr || face -> get_texture_ids_ptr() -> size() == 0){
                 block_uvs.push_back((*uv_table)["Miss"]);
             }else{
                 auto texture_ids = face -> get_texture_ids_ptr();
@@ -176,7 +192,14 @@ void RenderManager::initialize(){
     call_deferred("set_physics_process" , true);
 }
 
-void RenderManager::render_chunk(Chunk* chunk){
+BlockState* get_state_from_container(SectionConatiner* container , int x ,int y ,int z){
+    x += 16;
+    y += 16;
+    z += 16;
+    return container -> container[x/16][y/16][z/16] -> get_block_state(x%16,y%16,z%16);
+}
+
+void RenderManager::render_chunk(Chunk* chunk ,SectionConatiner* container){
     Array surface_array = Array();
     surface_array.resize(Mesh::ARRAY_MAX);
 
@@ -185,77 +208,75 @@ void RenderManager::render_chunk(Chunk* chunk){
     PackedVector2Array uvs_vec;
     vertex_vec.reserve(65535);
 
-    Vector3i chunk_size = chunk -> size;
-    Vector2i chunk_index = chunk -> index;
-    auto solid_mask = chunk -> get_solid_mask_ptr();
+    //Vector3i chunk_size = chunk -> size;
+    Vector2i chunk_index = chunk -> chunk_index;
 
     int face_count = 0;
-    for(short y = 0; y < chunk_size.y ; y++){
-        for(short z = 1; z < chunk_size.z-1 ; z++){
-            for(short x = 1; x < chunk_size.x-1 ; x++){
-                unsigned short id = chunk -> get_block_id(x,y,z);
-                if(id != 0){
-                    Vector3 base_pos = Vector3(chunk_index.x * chunk_size.x + x , y +1 , chunk_index.y * chunk_size.z + z);
-                    int block_index = 0;
-                    block_index = chunk -> get_mask_index(x-1 , y , z);
-                    if((~(*solid_mask)[block_index >> 6] & (1ULL << (block_index & 63))) != 0){
+    for(short y = 0; y < 16 ; y++){
+        for(short z = 0; z < 16 ; z++){
+            for(short x = 0; x < 16 ; x++){
+                BlockState* state = get_state_from_container(container , x , y , z);
+                if(state->solid_type != Block::AIR){
+                    Vector3 base_pos = Vector3(chunk_index.x * 16 + x , y , chunk_index.y * 16 + z);
+                    BlockState* next_state = get_state_from_container(container , x-1 , y , z);
+                    if(next_state -> solid_type != Block::FULL){
                         vertex_vec.push_back(base_pos + CUBE_VEC[0]);
                         vertex_vec.push_back(base_pos + CUBE_VEC[2]);
                         vertex_vec.push_back(base_pos + CUBE_VEC[6]);
                         vertex_vec.push_back(base_pos + CUBE_VEC[6]);
                         vertex_vec.push_back(base_pos + CUBE_VEC[4]);
                         vertex_vec.push_back(base_pos + CUBE_VEC[0]);
-                        uvs_vec.append_array((*uv_list)[block_uvs[block_start_uv[id] + 2]]);
+                        uvs_vec.append_array((*uv_list)[block_uvs[block_start_uv[state -> id] + 2]]);
                     }
-                    block_index += 2;
-                    if((~(*solid_mask)[block_index >> 6] & (1ULL << (block_index & 63))) != 0){
+                    next_state = get_state_from_container(container , x+1 , y , z);
+                    if(next_state -> solid_type != Block::FULL){
                         vertex_vec.push_back(base_pos + CUBE_VEC[3]);
                         vertex_vec.push_back(base_pos + CUBE_VEC[1]);
                         vertex_vec.push_back(base_pos + CUBE_VEC[5]);
                         vertex_vec.push_back(base_pos + CUBE_VEC[5]);
                         vertex_vec.push_back(base_pos + CUBE_VEC[7]);
                         vertex_vec.push_back(base_pos + CUBE_VEC[3]);
-                        uvs_vec.append_array((*uv_list)[block_uvs[block_start_uv[id] + 3]]);
+                        uvs_vec.append_array((*uv_list)[block_uvs[block_start_uv[state -> id] + 3]]);
                     }
-                    block_index = chunk -> get_mask_index(x , y+1 , z);
-                    if((~(*solid_mask)[block_index >> 6] & (1ULL << (block_index & 63))) != 0){
+                    next_state = get_state_from_container(container , x , y+1 , z);
+                    if(next_state -> solid_type != Block::FULL){
                         vertex_vec.push_back(base_pos + CUBE_VEC[0]);
                         vertex_vec.push_back(base_pos + CUBE_VEC[1]);
                         vertex_vec.push_back(base_pos + CUBE_VEC[3]);
                         vertex_vec.push_back(base_pos + CUBE_VEC[3]);
                         vertex_vec.push_back(base_pos + CUBE_VEC[2]);
                         vertex_vec.push_back(base_pos + CUBE_VEC[0]);
-                        uvs_vec.append_array((*uv_list)[block_uvs[block_start_uv[id]]]);
+                        uvs_vec.append_array((*uv_list)[block_uvs[block_start_uv[state -> id]]]);
                     }
-                    block_index = chunk -> get_mask_index(x , y-1 , z);
-                    if((~(*solid_mask)[block_index >> 6] & (1ULL << (block_index & 63))) != 0){
+                    next_state = get_state_from_container(container , x , y-1 , z);
+                    if(next_state -> solid_type != Block::FULL){
                         vertex_vec.push_back(base_pos + CUBE_VEC[5]);
                         vertex_vec.push_back(base_pos + CUBE_VEC[4]);
                         vertex_vec.push_back(base_pos + CUBE_VEC[6]);
                         vertex_vec.push_back(base_pos + CUBE_VEC[6]);
                         vertex_vec.push_back(base_pos + CUBE_VEC[7]);
                         vertex_vec.push_back(base_pos + CUBE_VEC[5]);
-                        uvs_vec.append_array((*uv_list)[block_uvs[block_start_uv[id] + 1]]);
+                        uvs_vec.append_array((*uv_list)[block_uvs[block_start_uv[state -> id] + 1]]);
                     }
-                    block_index = chunk -> get_mask_index(x , y , z-1);
-                    if((~(*solid_mask)[block_index >> 6] & (1ULL << (block_index & 63))) != 0){
+                    next_state = get_state_from_container(container , x+1 , y , z-1);
+                    if(next_state -> solid_type != Block::FULL){
                         vertex_vec.push_back(base_pos + CUBE_VEC[1]);
                         vertex_vec.push_back(base_pos + CUBE_VEC[0]);
                         vertex_vec.push_back(base_pos + CUBE_VEC[4]);
                         vertex_vec.push_back(base_pos + CUBE_VEC[4]);
                         vertex_vec.push_back(base_pos + CUBE_VEC[5]);
                         vertex_vec.push_back(base_pos + CUBE_VEC[1]);
-                        uvs_vec.append_array((*uv_list)[block_uvs[block_start_uv[id] + 4]]);
+                        uvs_vec.append_array((*uv_list)[block_uvs[block_start_uv[state -> id] + 4]]);
                     }
-                    block_index = chunk -> get_mask_index(x , y , z+1);
-                    if((~(*solid_mask)[block_index >> 6] & (1ULL << (block_index & 63))) != 0){
+                    next_state = get_state_from_container(container , x+1 , y , z+1);
+                    if(next_state -> solid_type != Block::FULL){
                         vertex_vec.push_back(base_pos + CUBE_VEC[2]);
                         vertex_vec.push_back(base_pos + CUBE_VEC[3]);
                         vertex_vec.push_back(base_pos + CUBE_VEC[7]);
                         vertex_vec.push_back(base_pos + CUBE_VEC[7]);
                         vertex_vec.push_back(base_pos + CUBE_VEC[6]);
                         vertex_vec.push_back(base_pos + CUBE_VEC[2]);
-                        uvs_vec.append_array((*uv_list)[block_uvs[block_start_uv[id] + 5]]);
+                        uvs_vec.append_array((*uv_list)[block_uvs[block_start_uv[state -> id] + 5]]);
                     }
                 }
             }
@@ -275,23 +296,57 @@ void RenderManager::render_chunk(Chunk* chunk){
     mesh_node-> set_material_override(material);
     call_deferred("add_child" , mesh_node);
 
-    render_infos[chunk->index].instance = mesh_node;
-    render_infos[chunk->index].is_center_rendered = true;
+    render_infos[chunk->chunk_index].instance = mesh_node;
+    render_infos[chunk->chunk_index].is_center_rendered = true;
 }
 
 void RenderManager::render(){
     UtilityFunctions::print("start rendering...\n" , TIME -> get_ticks_msec());
     for( auto chunk : render_pool ){
-        render_chunk(chunk);
-        CM -> unpin_chunk(chunk -> index , LOCK_SYMBOL);
+        Chunk* edge_chunks[4];
+        edge_chunks[0] = CM -> get_pin_chunk_ptr(chunk -> chunk_index - Vector2i(1,0) , LOCK_SYMBOL);
+        edge_chunks[1] = CM -> get_pin_chunk_ptr(chunk -> chunk_index + Vector2i(1,0) , LOCK_SYMBOL);
+        edge_chunks[2] = CM -> get_pin_chunk_ptr(chunk -> chunk_index - Vector2i(0,1) , LOCK_SYMBOL);
+        edge_chunks[3] = CM -> get_pin_chunk_ptr(chunk -> chunk_index + Vector2i(0,1) , LOCK_SYMBOL);
+        for(int i = 0;i < chunk->section_count;i++){
+            SectionConatiner container{};
+            container.container[1][1][1] = &(chunk -> sections[i]);
+            container.container[0][1][1] = (i > 0) ? &(chunk -> sections[i-1]) : CM -> empty_section;
+            container.container[2][1][1] = (i < chunk->section_count-1) ? &(chunk -> sections[i+1]) : CM -> empty_section;
+            if(edge_chunks[0] != nullptr){
+                container.container[1][0][1] = &(edge_chunks[0] -> sections[i]);
+                container.edge_data |= (1 << 0);
+            }
+            if(edge_chunks[1] != nullptr){
+                container.container[1][2][1] = &(edge_chunks[1] -> sections[i]);
+                container.edge_data |= (1 << 1);
+            }
+            if(edge_chunks[2] != nullptr){
+                container.container[1][1][0] = &(edge_chunks[2] -> sections[i]);
+                container.edge_data |= (1 << 2);
+            }
+            if(edge_chunks[3] != nullptr){
+                container.container[1][1][2] = &(edge_chunks[3] -> sections[i]);
+                container.edge_data |= (1 << 3);
+            }
+            render_chunk(chunk , &container);
+        }
+    }
+    for(int x = render_from.x -1 ; x <= render_to.x +1;x++){
+        for(int y = render_from.y -1  ; y <= render_to.y + 1;y++){
+            auto index = Vector2i(x,y);
+            CM -> unpin_chunk(index , LOCK_SYMBOL);
+        }
     }
 
     UtilityFunctions::print("Finish rendering...\n" , TIME -> get_ticks_msec());
 }
 
 void RenderManager::_bind_methods(){
-    ClassDB::bind_method(D_METHOD("render") , &RenderManager::render);
-    ClassDB::bind_method(D_METHOD("get_material") , &RenderManager::get_material);
-    ClassDB::bind_method(D_METHOD("set_material" , "material") , &RenderManager::set_material);
-    ADD_PROPERTY(PropertyInfo(Variant::OBJECT , "material" , godot::PROPERTY_HINT_RESOURCE_TYPE , "BaseMaterial3D") , "set_material" , "get_material");
+    ClassDB::bind_method(godot::D_METHOD("render") , &RenderManager::render);
+    ClassDB::bind_method(godot::D_METHOD("get_material") , &RenderManager::get_material);
+    ClassDB::bind_method(godot::D_METHOD("set_material" , "material") , &RenderManager::set_material);
+    ADD_PROPERTY(godot::PropertyInfo(Variant::OBJECT , "material" , godot::PROPERTY_HINT_RESOURCE_TYPE , "BaseMaterial3D") , "set_material" , "get_material");
+}
+
 }

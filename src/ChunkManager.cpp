@@ -18,7 +18,9 @@ namespace minecraft{
 Time* ChunkManager::TIME = nullptr;
 Engine* ChunkManager::ENGINE = nullptr;
 
-ChunkManager::ChunkManager(){
+void ChunkManager::_bind_methods(){}
+
+ChunkManager::ChunkManager() : empty_section(){
     Engine* engine = Engine::get_singleton();
     if(engine != nullptr){
         engine -> register_singleton("ChunkManager",this);

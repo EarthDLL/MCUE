@@ -7,6 +7,7 @@
 
 #include "ChunkManager.h"
 #include "Client.h"
+#include "BlockManager.h"
 #include "ResManager.h"
 #include "Block.h"
 
@@ -18,14 +19,12 @@ void initialize_gdextension_types(ModuleInitializationLevel p_level)
 	if (p_level != MODULE_INITIALIZATION_LEVEL_SCENE) {
 		return;
 	}
-	GDREGISTER_CLASS(ChunkManager);
-	GDREGISTER_CLASS(Client);
-	GDREGISTER_CLASS(RenderManager);
-	GDREGISTER_CLASS(ResManager);
-	GDREGISTER_CLASS(TextureInfo);
-	GDREGISTER_CLASS(BlockFace);
-	GDREGISTER_CLASS(Block);
-	GDREGISTER_CLASS(BlockManager);
+	GDREGISTER_CLASS(minecraft::ChunkManager);
+	GDREGISTER_CLASS(minecraft::Client);
+	GDREGISTER_CLASS(minecraft::RenderManager);
+	GDREGISTER_CLASS(minecraft::ResManager);
+	GDREGISTER_CLASS(minecraft::TextureInfo);
+	GDREGISTER_CLASS(minecraft::BlockManager);
 }
 
 void uninitialize_gdextension_types(ModuleInitializationLevel p_level) {

@@ -10,17 +10,21 @@
 #include "ChunkSection.h"
 
 namespace minecraft{
-	using Vector2i = godot::Vector2i;
-	using Vector3i = godot::Vector3i;
+class RenderManager;
+
+using Vector2i = godot::Vector2i;
+using Vector3i = godot::Vector3i;
 
 
 class Chunk  {
+	friend RenderManager;
 	protected:
 		std::vector<ChunkSection> sections;
 		uint16_t height = 256;
-		uint8_t section_count = 16;
+		
 	public:
 		Vector2i chunk_index = Vector2i();
+		uint8_t section_count = 16;
 		
 		Chunk(uint16_t new_height = 256);
 		~Chunk();

@@ -31,6 +31,7 @@ namespace minecraft{
 
         void initialize_block_infos();
         void _ready() override;
+        static void _bind_methods();
         static BlockState* get_block_state(uint32_t id);
         void add_block(std::shared_ptr<Block> block);
     };

@@ -132,4 +132,10 @@ BlockType::BlockType(std::shared_ptr<Block> block , uint16_t goal_id) : id(goal_
 	}
 	state_count = multiplier;
 }
+
+// --- BlockState ---
+BlockType* BlockState::get_block_type(){
+	return block_type;
 }
+}
+

@@ -1,38 +1,59 @@
+#pragma once
 
+#include "Chunk.h"
 #include "ChunkManager.h"
+#include "Render/SectionContainer.h"
 #include "godot_cpp/classes/base_material3d.hpp"
+#include "godot_cpp/classes/mesh.hpp"
 #include "godot_cpp/classes/mesh_instance3d.hpp"
 #include "godot_cpp/classes/node3d.hpp"
 #include "godot_cpp/classes/thread.hpp"
 #include "godot_cpp/classes/wrapped.hpp"
+#include "godot_cpp/variant/array.hpp"
 #include "godot_cpp/variant/packed_vector2_array.hpp"
-#include "godot_cpp/variant/vector2.hpp"
-#include "godot_cpp/variant/vector2i.hpp"
+#include "godot_cpp/variant/packed_vector3_array.hpp"
+#include "godot_cpp/variant/utility_functions.hpp"
+#include "godot_cpp/variant/vector3.hpp"
 #include "godot_cpp/variant/vector4.hpp"
+#include "godot_cpp/variant/vector4i.hpp"
+#include <cstdint>
 #include <string>
 #include <unordered_map>
 #include <vector>
 
+
+namespace minecraft{
+
 class RenderManager;
 
-
 using RMD = RenderManager;
+using Vector4i = godot::Vector4i;
+using MeshInstance3D = godot::MeshInstance3D;
+using BaseMaterial3D = godot::BaseMaterial3D;
+using PackedVector2Array = godot::PackedVector2Array;
+using Thread = godot::Thread;
+using Vector3 = godot::Vector3;
+using UtilityFunctions = godot::UtilityFunctions;
+using PackedVector3Array = godot::PackedVector3Array;
+using Array = godot::Array;
+using Mesh = godot::Mesh;
+using ArrayMesh = godot::ArrayMesh;
 
-class ChunkRenderInfo {
-public:
-    Vector4i is_edge_rendered = Vector4i();
-    bool is_center_rendered = false;
-    MeshInstance3D* instance;
-};
 
 class RenderManager : public godot::Node3D {
     GDCLASS(RenderManager , godot::Node3D)
 
+    class ChunkRenderInfo {
+    public:
+        uint8_t is_edge_rendered = 0;
+        bool is_center_rendered = false;
+        MeshInstance3D* instance;
+    };
 protected:
     static const short LOCK_SYMBOL = 1;
     std::unordered_map<Vector2i , ChunkRenderInfo> render_infos;
 
-    Ref<BaseMaterial3D> material = nullptr;
+    godot::Ref<BaseMaterial3D> material = nullptr;
     std::vector<PackedVector2Array>* uv_list;
     std::unordered_map<std::string , int>* uv_table;
     std::vector<int> block_uvs;
@@ -40,7 +61,7 @@ protected:
     ObjRef<Node3D> player;
     std::vector<Chunk*> render_pool;
 
-    Ref<Thread> render_thread;
+    godot::Ref<Thread> render_thread;
 
     static Time* TIME;
     static Engine* ENGINE;
@@ -48,6 +69,9 @@ protected:
 
     short view_range = 8;
 
+    //临时数据
+    Vector2i render_from = Vector2i();
+    Vector2i render_to = Vector2i();
 public:
     inline static bool is_resources_loaded = false;
     inline static bool is_loaded = false;
@@ -56,15 +80,16 @@ public:
     void _ready() override;
     void _physics_process(double _delta) override;
     void render();
-    void render_chunk(Chunk* chunk);
+    void render_chunk(Chunk* chunk , SectionConatiner* container);
     ~RenderManager();
     RenderManager();
 
-    void set_material(Ref<BaseMaterial3D> new_material);
-    Ref<BaseMaterial3D> get_material();
+    void set_material(godot::Ref<BaseMaterial3D> new_material);
+    godot::Ref<BaseMaterial3D> get_material();
     void set_player(Node3D* p);
     void set_uv_list(std::vector<PackedVector2Array>* n);
     void set_uv_table( std::unordered_map<std::string , int>* n);
     void initialize();
 };
 
+}

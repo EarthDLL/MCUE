@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Chunk.h"
+#include "ChunkSection.h"
 #include "Tool/Tool.h"
 #include "godot_cpp/classes/engine.hpp"
 #include "godot_cpp/classes/node3d.hpp"
@@ -48,6 +49,7 @@ protected:
     void generate_chunk(Vector2i id);
 public:
     inline static bool is_loaded = false;
+    ChunkSection* empty_section;
 
     ChunkManager();
     ~ChunkManager();
@@ -59,6 +61,7 @@ public:
     //引擎
     void _physics_process(double p_delta) override;
     void _ready() override;
+    static void _bind_methods();
     //数据结构
     std::mutex map_lock;
     void ticket(Vector2i chunk_id ,int ttl);
