@@ -1,5 +1,5 @@
-#include "ChunkManager.h"
-#include "RenderManager.h"
+#include "Level/Chunk/ChunkManager.h"
+#include "Render/RenderManager.h"
 #include "godot_cpp/classes/node3d.hpp"
 #include "godot_cpp/classes/wrapped.hpp"
 #include "godot_cpp/core/class_db.hpp"

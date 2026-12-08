@@ -1,5 +1,5 @@
 #include "Chunk.h"
-#include "BlockManager.h"
+#include "Blocks/BlockManager.h"//TODO init挪走
 #include "godot_cpp/variant/vector2i.hpp"
 #include <cstdint>
 #include <vector>

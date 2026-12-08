@@ -1,6 +1,6 @@
 #include "RenderManager.h"
 #include "ChunkSection.h"
-#include "ResManager.h"
+#include "Resource/ResManager.h"
 #include "Chunk.h"
 #include "ChunkManager.h"
 #include "Block.h"

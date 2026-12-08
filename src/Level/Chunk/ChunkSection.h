@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Block.h"
+#include "Blocks/Block.h"
 #include "godot_cpp/variant/vector3.hpp"
 #include "godot_cpp/variant/vector3i.hpp"
 #include <cstdint>

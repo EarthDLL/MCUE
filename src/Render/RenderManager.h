@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Chunk.h"
-#include "ChunkManager.h"
+#include "Level/Chunk/Chunk.h"
+#include "Level/Chunk/ChunkManager.h"
 #include "Render/SectionContainer.h"
 #include "godot_cpp/classes/base_material3d.hpp"
 #include "godot_cpp/classes/mesh.hpp"
