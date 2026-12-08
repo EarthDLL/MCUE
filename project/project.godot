@@ -27,6 +27,9 @@ window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=4
+window/vsync/vsync_mode=0
+window/size/viewport_height.editor=1080
+window/size/viewport_width.editor=1920
 
 [input]
 

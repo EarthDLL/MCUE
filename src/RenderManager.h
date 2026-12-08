@@ -80,7 +80,7 @@ public:
     void _ready() override;
     void _physics_process(double _delta) override;
     void render();
-    void render_chunk(Chunk* chunk , SectionConatiner* container);
+    void render_chunk(Chunk* chunk , SectionConatiner* container , int index);
     ~RenderManager();
     RenderManager();
 

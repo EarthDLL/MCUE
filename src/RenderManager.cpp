@@ -5,17 +5,11 @@
 #include "ChunkManager.h"
 #include "Block.h"
 #include "BlockManager.h"
-#include "godot_cpp/classes/array_mesh.hpp"
-#include "godot_cpp/classes/base_material3d.hpp"
-#include "godot_cpp/classes/control.hpp"
 #include "godot_cpp/classes/engine.hpp"
 #include "godot_cpp/classes/global_constants.hpp"
-#include "godot_cpp/classes/mesh.hpp"
 #include "godot_cpp/classes/mesh_instance3d.hpp"
 #include "godot_cpp/classes/node3d.hpp"
-#include "godot_cpp/classes/Ref.hpp"
 #include "godot_cpp/classes/thread.hpp"
-#include "godot_cpp/classes/time.hpp"
 #include "godot_cpp/core/class_db.hpp"
 #include "godot_cpp/core/memory.hpp"
 #include "godot_cpp/core/object.hpp"
@@ -27,14 +21,11 @@
 #include "godot_cpp/variant/packed_vector2_array.hpp"
 #include "godot_cpp/variant/string.hpp"
 #include "godot_cpp/variant/string_name.hpp"
-#include "godot_cpp/variant/utility_functions.hpp"
 #include "godot_cpp/variant/variant.hpp"
 #include "godot_cpp/variant/vector2.hpp"
 #include "godot_cpp/variant/vector2i.hpp"
 #include "godot_cpp/variant/vector3.hpp"
 #include "godot_cpp/variant/vector3i.hpp"
-#include <cstddef>
-#include <cstdint>
 #include <vector>
 
 namespace minecraft{
@@ -202,7 +193,7 @@ BlockState* get_state_from_container(SectionConatiner* container , int x ,int y 
     return container -> container[y/16][x/16][z/16] -> get_block_state(x%16,y%16,z%16);
 }
 
-void RenderManager::render_chunk(Chunk* chunk ,SectionConatiner* container){
+void RenderManager::render_chunk(Chunk* chunk ,SectionConatiner* container,int index){
     Array surface_array = Array();
     surface_array.resize(Mesh::ARRAY_MAX);
 
@@ -298,6 +289,7 @@ void RenderManager::render_chunk(Chunk* chunk ,SectionConatiner* container){
         mesh->add_surface_from_arrays(Mesh::PRIMITIVE_TRIANGLES , surface_array);
         mesh_node -> set_mesh(mesh);
         mesh_node-> set_material_override(material);
+        mesh_node -> set_position(Vector3(0,16*index,0));
         call_deferred("add_child" , mesh_node);
 
         render_infos[chunk->chunk_index].instance = mesh_node;
@@ -336,7 +328,7 @@ void RenderManager::render(){
                 container.container[1][1][2] = &(edge_chunks[3] -> sections[i]);
                 container.edge_data |= (1 << 3);
             }else{container.container[1][1][2] = CM -> empty_section;}
-            render_chunk(chunk , &container);
+            render_chunk(chunk , &container, i);
         }
     }
     for(int x = render_from.x -1 ; x <= render_to.x +1;x++){

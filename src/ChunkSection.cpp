@@ -34,7 +34,9 @@ void ChunkSection::set_block_state(BlockState* state , uint8_t x , uint8_t y , u
 }
 
 void ChunkSection::set_block_state_directly(std::vector<uint32_t>& vec ,  uint32_t state_id , uint16_t index){
-    vec[index / each_32_count] = (state_id << (index % each_32_count * (32 / each_32_count)));
+    uint8_t offest = (index % each_32_count * (each_length));
+    vec[index / each_32_count] &= ~(((uint64_t(1u) << each_length) -1) << offest);
+    vec[index / each_32_count] |= (state_id << offest);
 }
 
 BlockState* ChunkSection::get_block_state(uint16_t index){
@@ -47,7 +49,7 @@ BlockState* ChunkSection::get_block_state( uint8_t x , uint8_t y , uint8_t z ){
 }
 
 uint16_t ChunkSection::get_index(uint8_t x , uint8_t y , uint8_t z){
-    return x * (size.y * size.z) + z * size.y + size.y;
+    return x * (size.y * size.z) + z * size.y + y;
 }
 
 void ChunkSection::upgrade(){

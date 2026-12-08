@@ -1,9 +1,8 @@
 extends Client
 
 # Called when the node enters the scene tree for the first time.
-func init() -> void:
-	#DisplayServer.mouse_set_mode(DisplayServer.MOUSE_MODE_CAPTURED)
-	pass
+func _init() -> void:
+	DisplayServer.mouse_set_mode(DisplayServer.MOUSE_MODE_CAPTURED)
 	
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey:
