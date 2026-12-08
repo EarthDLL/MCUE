@@ -48,6 +48,7 @@ class RenderManager : public godot::Node3D {
         uint8_t is_edge_rendered = 0;
         bool is_center_rendered = false;
         MeshInstance3D* instance;
+        std::vector<godot::Array> mesh_data;
     };
 protected:
     static const short LOCK_SYMBOL = 1;
@@ -79,8 +80,9 @@ public:
     static void _bind_methods();
     void _ready() override;
     void _physics_process(double _delta) override;
-    void render();
-    void render_chunk(Chunk* chunk , SectionConatiner* container , int index);
+    void launch_render();
+    void render_chunk(Chunk* chunk , ChunkRenderInfo& info );
+    void render_section(ChunkRenderInfo& info , SectionConatiner* container , int index);
     ~RenderManager();
     RenderManager();
 

@@ -141,7 +141,7 @@ void RenderManager::_physics_process(double _delta){
             }
         }
         render_thread = memnew(Thread);
-        render_thread->start(callable_mp(this,&RenderManager::render));
+        render_thread->start(callable_mp(this,&RenderManager::launch_render));
     }
 }
 
@@ -193,144 +193,174 @@ BlockState* get_state_from_container(SectionConatiner* container , int x ,int y 
     return container -> container[y/16][x/16][z/16] -> get_block_state(x%16,y%16,z%16);
 }
 
-void RenderManager::render_chunk(Chunk* chunk ,SectionConatiner* container,int index){
+void RenderManager::render_chunk(Chunk* chunk , ChunkRenderInfo& info ){
+    if(info.is_center_rendered && info.instance != nullptr){info.instance -> queue_free();info.instance = nullptr;}
+
+    Array final_surface = Array();
+    final_surface.resize(Mesh::ARRAY_MAX);
+    PackedVector3Array vertexs = PackedVector3Array();
+    PackedVector2Array uvs = PackedVector2Array();
+    for(int i = 0; i < chunk -> section_count;++i){
+        vertexs.append_array(info.mesh_data[i][Mesh::ARRAY_VERTEX]);
+        uvs.append_array(info.mesh_data[i][Mesh::ARRAY_TEX_UV]);
+    }
+
+    if(uvs.size() > 0){
+        final_surface[Mesh::ARRAY_VERTEX] = vertexs;
+        final_surface[Mesh::ARRAY_TEX_UV] = uvs;
+
+        MeshInstance3D* mesh_node = memnew(MeshInstance3D);
+        ArrayMesh* mesh = memnew(ArrayMesh);
+        mesh->add_surface_from_arrays(Mesh::PRIMITIVE_TRIANGLES , final_surface);
+        mesh_node -> set_mesh(mesh);
+        mesh_node-> set_material_override(material);
+        //mesh_node -> set_position(Vector3(0,0,0));
+        call_deferred("add_child" , mesh_node);
+
+        info.instance = mesh_node;
+        info.is_center_rendered = true;
+    }
+}
+
+void RenderManager::render_section(ChunkRenderInfo& info , SectionConatiner* container , int index){
     Array surface_array = Array();
     surface_array.resize(Mesh::ARRAY_MAX);
 
     PackedVector3Array vertexs = PackedVector3Array();
+    PackedVector2Array uvs = PackedVector2Array();
     std::vector<Vector3> vertex_vec;
-    PackedVector2Array uvs_vec;
+    
     vertex_vec.reserve(65535);
 
-    //Vector3i chunk_size = chunk -> size;
-    Vector2i chunk_index = chunk -> chunk_index;
+    Vector2i chunk_index = container -> chunk_index;
 
     int face_count = 0;
     for(short y = 0; y < 16 ; y++){
-        for(short z = 0; z < 16 ; z++){
-            for(short x = 0; x < 16 ; x++){
-                BlockState* state = get_state_from_container(container , x , y , z);
-                if(state->solid_type != Block::AIR){
-                    Vector3 base_pos = Vector3(chunk_index.x * 16 + x , y , chunk_index.y * 16 + z);
-                    BlockState* next_state = get_state_from_container(container , x-1 , y , z);
-                    if(next_state -> solid_type != Block::FULL){
-                        vertex_vec.push_back(base_pos + CUBE_VEC[0]);
-                        vertex_vec.push_back(base_pos + CUBE_VEC[2]);
-                        vertex_vec.push_back(base_pos + CUBE_VEC[6]);
-                        vertex_vec.push_back(base_pos + CUBE_VEC[6]);
-                        vertex_vec.push_back(base_pos + CUBE_VEC[4]);
-                        vertex_vec.push_back(base_pos + CUBE_VEC[0]);
-                        uvs_vec.append_array((*uv_list)[block_uvs[block_start_uv[state -> id] + 2]]);
-                    }
-                    next_state = get_state_from_container(container , x+1 , y , z);
-                    if(next_state -> solid_type != Block::FULL){
-                        vertex_vec.push_back(base_pos + CUBE_VEC[3]);
-                        vertex_vec.push_back(base_pos + CUBE_VEC[1]);
-                        vertex_vec.push_back(base_pos + CUBE_VEC[5]);
-                        vertex_vec.push_back(base_pos + CUBE_VEC[5]);
-                        vertex_vec.push_back(base_pos + CUBE_VEC[7]);
-                        vertex_vec.push_back(base_pos + CUBE_VEC[3]);
-                        uvs_vec.append_array((*uv_list)[block_uvs[block_start_uv[state -> id] + 3]]);
-                    }
-                    next_state = get_state_from_container(container , x , y+1 , z);
-                    if(next_state -> solid_type != Block::FULL){
-                        vertex_vec.push_back(base_pos + CUBE_VEC[0]);
-                        vertex_vec.push_back(base_pos + CUBE_VEC[1]);
-                        vertex_vec.push_back(base_pos + CUBE_VEC[3]);
-                        vertex_vec.push_back(base_pos + CUBE_VEC[3]);
-                        vertex_vec.push_back(base_pos + CUBE_VEC[2]);
-                        vertex_vec.push_back(base_pos + CUBE_VEC[0]);
-                        uvs_vec.append_array((*uv_list)[block_uvs[block_start_uv[state -> id]]]);
-                    }
-                    next_state = get_state_from_container(container , x , y-1 , z);
-                    if(next_state -> solid_type != Block::FULL){
-                        vertex_vec.push_back(base_pos + CUBE_VEC[5]);
-                        vertex_vec.push_back(base_pos + CUBE_VEC[4]);
-                        vertex_vec.push_back(base_pos + CUBE_VEC[6]);
-                        vertex_vec.push_back(base_pos + CUBE_VEC[6]);
-                        vertex_vec.push_back(base_pos + CUBE_VEC[7]);
-                        vertex_vec.push_back(base_pos + CUBE_VEC[5]);
-                        uvs_vec.append_array((*uv_list)[block_uvs[block_start_uv[state -> id] + 1]]);
-                    }
-                    next_state = get_state_from_container(container , x , y , z-1);
-                    if(next_state -> solid_type != Block::FULL){
-                        vertex_vec.push_back(base_pos + CUBE_VEC[1]);
-                        vertex_vec.push_back(base_pos + CUBE_VEC[0]);
-                        vertex_vec.push_back(base_pos + CUBE_VEC[4]);
-                        vertex_vec.push_back(base_pos + CUBE_VEC[4]);
-                        vertex_vec.push_back(base_pos + CUBE_VEC[5]);
-                        vertex_vec.push_back(base_pos + CUBE_VEC[1]);
-                        uvs_vec.append_array((*uv_list)[block_uvs[block_start_uv[state -> id] + 4]]);
-                    }
-                    next_state = get_state_from_container(container , x , y , z+1);
-                    if(next_state -> solid_type != Block::FULL){
-                        vertex_vec.push_back(base_pos + CUBE_VEC[2]);
-                        vertex_vec.push_back(base_pos + CUBE_VEC[3]);
-                        vertex_vec.push_back(base_pos + CUBE_VEC[7]);
-                        vertex_vec.push_back(base_pos + CUBE_VEC[7]);
-                        vertex_vec.push_back(base_pos + CUBE_VEC[6]);
-                        vertex_vec.push_back(base_pos + CUBE_VEC[2]);
-                        uvs_vec.append_array((*uv_list)[block_uvs[block_start_uv[state -> id] + 5]]);
-                    }
-                }
+    for(short z = 0; z < 16 ; z++){
+    for(short x = 0; x < 16 ; x++){
+        BlockState* state = get_state_from_container(container , x , y , z);
+
+        if(state->solid_type != Block::AIR){
+            Vector3 base_pos = Vector3(chunk_index.x * 16 + x , y + index*16 , chunk_index.y * 16 + z);
+            BlockState* next_state = get_state_from_container(container , x-1 , y , z);
+            if(next_state -> solid_type != Block::FULL){
+                vertex_vec.push_back(base_pos + CUBE_VEC[0]);
+                vertex_vec.push_back(base_pos + CUBE_VEC[2]);
+                vertex_vec.push_back(base_pos + CUBE_VEC[6]);
+                vertex_vec.push_back(base_pos + CUBE_VEC[6]);
+                vertex_vec.push_back(base_pos + CUBE_VEC[4]);
+                vertex_vec.push_back(base_pos + CUBE_VEC[0]);
+                uvs.append_array((*uv_list)[block_uvs[block_start_uv[state -> id] + 2]]);
+            }
+            next_state = get_state_from_container(container , x+1 , y , z);
+            if(next_state -> solid_type != Block::FULL){
+                vertex_vec.push_back(base_pos + CUBE_VEC[3]);
+                vertex_vec.push_back(base_pos + CUBE_VEC[1]);
+                vertex_vec.push_back(base_pos + CUBE_VEC[5]);
+                vertex_vec.push_back(base_pos + CUBE_VEC[5]);
+                vertex_vec.push_back(base_pos + CUBE_VEC[7]);
+                vertex_vec.push_back(base_pos + CUBE_VEC[3]);
+                uvs.append_array((*uv_list)[block_uvs[block_start_uv[state -> id] + 3]]);
+            }
+            next_state = get_state_from_container(container , x , y+1 , z);
+            if(next_state -> solid_type != Block::FULL){
+                vertex_vec.push_back(base_pos + CUBE_VEC[0]);
+                vertex_vec.push_back(base_pos + CUBE_VEC[1]);
+                vertex_vec.push_back(base_pos + CUBE_VEC[3]);
+                vertex_vec.push_back(base_pos + CUBE_VEC[3]);
+                vertex_vec.push_back(base_pos + CUBE_VEC[2]);
+                vertex_vec.push_back(base_pos + CUBE_VEC[0]);
+                uvs.append_array((*uv_list)[block_uvs[block_start_uv[state -> id]]]);
+            }
+            next_state = get_state_from_container(container , x , y-1 , z);
+            if(next_state -> solid_type != Block::FULL){
+                vertex_vec.push_back(base_pos + CUBE_VEC[5]);
+                vertex_vec.push_back(base_pos + CUBE_VEC[4]);
+                vertex_vec.push_back(base_pos + CUBE_VEC[6]);
+                vertex_vec.push_back(base_pos + CUBE_VEC[6]);
+                vertex_vec.push_back(base_pos + CUBE_VEC[7]);
+                vertex_vec.push_back(base_pos + CUBE_VEC[5]);
+                uvs.append_array((*uv_list)[block_uvs[block_start_uv[state -> id] + 1]]);
+            }
+            next_state = get_state_from_container(container , x , y , z-1);
+            if(next_state -> solid_type != Block::FULL){
+                vertex_vec.push_back(base_pos + CUBE_VEC[1]);
+                vertex_vec.push_back(base_pos + CUBE_VEC[0]);
+                vertex_vec.push_back(base_pos + CUBE_VEC[4]);
+                vertex_vec.push_back(base_pos + CUBE_VEC[4]);
+                vertex_vec.push_back(base_pos + CUBE_VEC[5]);
+                vertex_vec.push_back(base_pos + CUBE_VEC[1]);
+                uvs.append_array((*uv_list)[block_uvs[block_start_uv[state -> id] + 4]]);
+            }
+            next_state = get_state_from_container(container , x , y , z+1);
+            if(next_state -> solid_type != Block::FULL){
+                vertex_vec.push_back(base_pos + CUBE_VEC[2]);
+                vertex_vec.push_back(base_pos + CUBE_VEC[3]);
+                vertex_vec.push_back(base_pos + CUBE_VEC[7]);
+                vertex_vec.push_back(base_pos + CUBE_VEC[7]);
+                vertex_vec.push_back(base_pos + CUBE_VEC[6]);
+                vertex_vec.push_back(base_pos + CUBE_VEC[2]);
+                uvs.append_array((*uv_list)[block_uvs[block_start_uv[state -> id] + 5]]);
             }
         }
-    }
-
+    }}}
 
     vertexs.resize(static_cast<int>(vertex_vec.size()));
     std::copy(vertex_vec.begin(),vertex_vec.end(),vertexs.ptrw());
 
-    if(uvs_vec.size() > 0){
-        surface_array[Mesh::ARRAY_VERTEX] = vertexs;
-        surface_array[Mesh::ARRAY_TEX_UV] = uvs_vec;
-        MeshInstance3D* mesh_node = memnew(MeshInstance3D);
-        ArrayMesh* mesh = memnew(ArrayMesh);
-        mesh->add_surface_from_arrays(Mesh::PRIMITIVE_TRIANGLES , surface_array);
-        mesh_node -> set_mesh(mesh);
-        mesh_node-> set_material_override(material);
-        mesh_node -> set_position(Vector3(0,16*index,0));
-        call_deferred("add_child" , mesh_node);
-
-        render_infos[chunk->chunk_index].instance = mesh_node;
-    }
-
-    render_infos[chunk->chunk_index].is_center_rendered = true;
-    render_infos[chunk->chunk_index].is_edge_rendered = container->edge_data;
+    surface_array[Mesh::ARRAY_VERTEX] = vertexs;
+    surface_array[Mesh::ARRAY_TEX_UV] = uvs;
+    info.mesh_data[index] = surface_array;
 }
 
-void RenderManager::render(){
+void RenderManager::launch_render(){
     UtilityFunctions::print("start rendering...\n" , TIME -> get_ticks_msec());
     for( auto chunk : render_pool ){
+        //处理信息
+        auto& render_info = render_infos[chunk -> chunk_index];
+        render_info.mesh_data.resize(chunk -> section_count);
+        render_info.is_edge_rendered = 0;
+
+        //获取临近区块
         Chunk* edge_chunks[4];
         edge_chunks[0] = CM -> get_pin_chunk_ptr(chunk -> chunk_index - Vector2i(1,0) , LOCK_SYMBOL);
         edge_chunks[1] = CM -> get_pin_chunk_ptr(chunk -> chunk_index + Vector2i(1,0) , LOCK_SYMBOL);
         edge_chunks[2] = CM -> get_pin_chunk_ptr(chunk -> chunk_index - Vector2i(0,1) , LOCK_SYMBOL);
         edge_chunks[3] = CM -> get_pin_chunk_ptr(chunk -> chunk_index + Vector2i(0,1) , LOCK_SYMBOL);
+
+        //调制边缘信息
+        if(edge_chunks[0] != nullptr){render_info.is_edge_rendered |= (1 << 0);}
+        if(edge_chunks[1] != nullptr){render_info.is_edge_rendered |= (1 << 1);}
+        if(edge_chunks[2] != nullptr){render_info.is_edge_rendered |= (1 << 2);}
+        if(edge_chunks[3] != nullptr){render_info.is_edge_rendered |= (1 << 3);}
+
+        //构建Section
         for(int i = 0;i < chunk->section_count;i++){
             SectionConatiner container{};
+            container.chunk_index = chunk -> chunk_index;
             container.container[1][1][1] = &(chunk -> sections[i]);
             container.container[0][1][1] = (i > 0) ? &(chunk -> sections[i-1]) : CM -> empty_section;
             container.container[2][1][1] = (i < chunk->section_count-1) ? &(chunk -> sections[i+1]) : CM -> empty_section;
             if(edge_chunks[0] != nullptr){
                 container.container[1][0][1] = &(edge_chunks[0] -> sections[i]);
-                container.edge_data |= (1 << 0);
             }else{container.container[1][0][1] = CM -> empty_section;}
             if(edge_chunks[1] != nullptr){
                 container.container[1][2][1] = &(edge_chunks[1] -> sections[i]);
-                container.edge_data |= (1 << 1);
             }else{container.container[1][2][1] = CM -> empty_section;}
             if(edge_chunks[2] != nullptr){
                 container.container[1][1][0] = &(edge_chunks[2] -> sections[i]);
-                container.edge_data |= (1 << 2);
             }else{container.container[1][1][0] = CM -> empty_section;}
             if(edge_chunks[3] != nullptr){
                 container.container[1][1][2] = &(edge_chunks[3] -> sections[i]);
-                container.edge_data |= (1 << 3);
             }else{container.container[1][1][2] = CM -> empty_section;}
-            render_chunk(chunk , &container, i);
+            render_section(render_info , &container, i);
         }
+
+        //构建区块
+        render_chunk(chunk , render_info);
     }
+
+    //解除区块锁
     for(int x = render_from.x -1 ; x <= render_to.x +1;x++){
         for(int y = render_from.y -1  ; y <= render_to.y + 1;y++){
             auto index = Vector2i(x,y);
@@ -342,7 +372,6 @@ void RenderManager::render(){
 }
 
 void RenderManager::_bind_methods(){
-    ClassDB::bind_method(godot::D_METHOD("render") , &RenderManager::render);
     ClassDB::bind_method(godot::D_METHOD("get_material") , &RenderManager::get_material);
     ClassDB::bind_method(godot::D_METHOD("set_material" , "material") , &RenderManager::set_material);
     ADD_PROPERTY(godot::PropertyInfo(Variant::OBJECT , "material" , godot::PROPERTY_HINT_RESOURCE_TYPE , "BaseMaterial3D") , "set_material" , "get_material");
