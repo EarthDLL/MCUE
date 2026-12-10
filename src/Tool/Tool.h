@@ -17,6 +17,7 @@ namespace std {
 };
 
 #define NOT_IN_EDITOR if(godot::Engine::get_singleton() -> is_editor_hint()){return;}
+#define LOAD(path) godot::ResourceLoader::get_singleton() -> load(path);
 
 #define WARN(mess) godot::UtilityFunctions::push_warning(godot::String("[") + godot::String(__FILE__) + godot::String(": Line") + godot::String::num_int64(__LINE__) + godot::String(":") + godot::String(mess));
 #define WARN_NODE_NOTFOUNDED \
@@ -29,7 +30,7 @@ inline std::string str(godot::String Str){
 
 template<typename T>
 struct ObjRef{
-private:
+protected:
     T* obj = nullptr;
     godot::ObjectID obj_id;
 public:

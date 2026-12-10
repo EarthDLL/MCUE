@@ -61,22 +61,11 @@ void RenderManager::set_uv_table(std::unordered_map<std::string , int>* n){
 };
 
 RenderManager::RenderManager(){
-
-    //注册单例
-    Engine* engine = Engine::get_singleton();
-    if(engine != nullptr){
-        engine -> register_singleton("RenderManager" , this);
-    }
     //初始化
     render_pool.reserve(512);
 }
 
 RenderManager::~RenderManager(){
-    //注销单例
-    Engine* engine = Engine::get_singleton();
-    if(engine != nullptr){
-        engine -> unregister_singleton("RenderManager");
-    }
 }
 
 

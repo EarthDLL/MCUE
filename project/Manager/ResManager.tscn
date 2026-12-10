@@ -1,4 +1,0 @@
-[gd_scene format=3 uid="uid://b7pg3ptmhaxm1"]
-
-[node name="ResManager" type="ResManager" unique_id=250072326]
-block_textures = Array[String](["uid://dfavlrgixaonb", "uid://co8m0kqblffd4"])

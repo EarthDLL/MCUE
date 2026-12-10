@@ -51,7 +51,7 @@ namespace minecraft {
     };
 
     class BPaletteMIN : public BPalette{
-    private:
+    protected:
         BlockState* state;
     public:
         BPaletteMIN(BlockState* default_state);
@@ -60,7 +60,7 @@ namespace minecraft {
     };
 
     class BPaletteSMALL : public BPalette{
-    private:
+    protected:
         BlockState* states[16]{};
         uint8_t used_count = 0;
     public:
@@ -70,7 +70,7 @@ namespace minecraft {
     };
 
     class BPaletteBIG : public BPalette{
-    private:
+    protected:
         BlockState* states[512]{};
         uint16_t used_count = 0;
     public:
@@ -80,7 +80,7 @@ namespace minecraft {
     };
 
     class BPaletteGLOBAL : public BPalette{
-    private:
+    protected:
         BlockState* default_value;
     public:
         BPaletteGLOBAL(BlockState* default_state);

@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <memory>
 #include <mutex>
+#include <string>
 #include <unordered_map>
 #include <atomic>
 
@@ -37,6 +38,7 @@ protected:
     int max_chunk_count = 1024;
 
     //维度的信息
+    std::string noise_id = "";
     uint16_t chunk_height = 256;
     int base_line_height = 0;
     godot::Ref<Noise> map_noise;
@@ -52,6 +54,7 @@ public:
     ChunkSection* empty_section;
 
     ChunkManager();
+    ChunkManager(std::string noise_id);
     ~ChunkManager();
 
     //维度信息

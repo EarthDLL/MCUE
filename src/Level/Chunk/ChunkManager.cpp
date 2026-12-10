@@ -1,5 +1,6 @@
 #include "ChunkManager.h"
 #include "Chunk.h"
+#include "Tool/SettingGetter.h"
 #include "ChunkSection.h"
 #include "godot_cpp/classes/engine.hpp"
 #include "godot_cpp/classes/project_settings.hpp"
@@ -21,7 +22,9 @@ Engine* ChunkManager::ENGINE = nullptr;
 
 void ChunkManager::_bind_methods(){}
 
-ChunkManager::ChunkManager(){
+ChunkManager::ChunkManager(std::string noise_id){
+    this -> noise_id = noise_id;
+
     Engine* engine = Engine::get_singleton();
     if(engine != nullptr){
         engine -> register_singleton("ChunkManager",this);
@@ -29,6 +32,10 @@ ChunkManager::ChunkManager(){
 
     TIME = Time::get_singleton();
     ENGINE = Engine::get_singleton();
+}
+
+ChunkManager::ChunkManager(){
+    WARN("Dimension Should not be construct directly!")
 }
 
 ChunkManager::~ChunkManager(){
@@ -134,14 +141,12 @@ bool ChunkManager::is_chunk_pinned(Vector2i index){
 };
 
 void ChunkManager::_ready(){
-    godot::Variant setting = godot::ProjectSettings::get_singleton() -> get_setting_with_override("minecraft/generator/base_noise");
-    godot::ResourceLoader* RL = godot::ResourceLoader::get_singleton();
-    auto res = RL->load(static_cast<godot::String>(setting));
+    auto res = LOAD(godot::SettingGetter::get_setting<godot::String>(godot::String("minecraft/generator/noise/") + godot::String( noise_id.data()) , "?"));
     map_noise = res;
     if(map_noise.is_valid()){
         is_loaded = true;
     }else{
-        WARN("[ChunkManager]MapNoise Cannot be Loaded!")
+        WARN("MapNoise Cannot be Loaded!")
     }
 }
 

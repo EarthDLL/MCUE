@@ -29,6 +29,7 @@ void initialize_gdextension_types(ModuleInitializationLevel p_level)
 	GDREGISTER_CLASS(minecraft::BlockManager);
 	GDREGISTER_CLASS(minecraft::GUI::GUIInit);
 	GDREGISTER_CLASS(minecraft::World);
+	//GDREGISTER_CLASS(minecraft::Dimension);
 }
 
 void uninitialize_gdextension_types(ModuleInitializationLevel p_level) {

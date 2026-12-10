@@ -1,4 +1,5 @@
 #include "Init.h"
+#include "Blocks/BlockManager.h"
 #include "Tool/Tool.h"
 #include "Level/World.h"
 #include "Resource/ResManager.h"
@@ -43,7 +44,7 @@ void GUIInit::finish_anima(){
     else{
         tween->set_ease(godot::Tween::EASE_IN_OUT);
         tween -> set_trans(godot::Tween::TRANS_QUAD);
-        tween->tween_property(progress_node , "value" , 100.0 , 0.5);
+        tween->tween_property(progress_node , "value" , 100.0 , 0.8);
         tween->connect("finished" , callable_mp(this , &GUIInit::jump));
     }
 }
@@ -54,7 +55,9 @@ void GUIInit::jump(){
 }
 
 void GUIInit::load(){
-    ResManager* manager = memnew(ResManager);
-    get_tree() -> get_root() -> call_deferred("add_child" , manager);
-    manager->load_resources();
+    ResManager* RSM = memnew(ResManager);
+    get_tree() -> get_root() -> call_deferred("add_child" , RSM);
+    BlockManager* BM = memnew(BlockManager);
+    get_tree() -> get_root() -> call_deferred("add_child" , BM);
+    
 }

@@ -122,7 +122,7 @@ class BlockState{
 	friend BPaletteGLOBAL;
 	friend BPaletteBIG;
 	friend RenderManager;
-	private:
+	protected:
 		uint32_t id = 0;
 		uint16_t inner_id = 0;
 		std::vector<uint64_t> values;

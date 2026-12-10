@@ -1,5 +1,7 @@
 #include "Level/Chunk/ChunkManager.h"
 #include "Render/RenderManager.h"
+#include "Entities/Player.h"
+#include "godot_cpp/classes/camera3d.hpp"
 #include "godot_cpp/classes/node3d.hpp"
 #include "godot_cpp/classes/wrapped.hpp"
 #include "godot_cpp/core/class_db.hpp"
@@ -14,22 +16,18 @@ class Client : public godot::Node3D{
     GDCLASS(Client , godot::Node3D)
 
 protected:
-    ChunkManager* chunk_manager = nullptr;
+    //客户端管理
     RenderManager* render_manager = nullptr;
-    godot::Ref<Noise> noise = nullptr;
-    Node3D* player = nullptr;
 
-    void set_player(Node3D* p);
-    Node3D* get_player();
-    void set_noise(godot::Ref<Noise> new_noise);
-    godot::Ref<Noise> get_noise();
-    void set_render_manager(RenderManager* m);
-    RenderManager* get_render_manager();
-    void set_chunk_manager(ChunkManager* m);
-    ChunkManager* get_chunk_manager();
+    godot::Camera3D* camera;
+
     
 
 public:
+    RenderManager* get_render_manager();
+    godot::Camera3D* get_camera();
+    bool set_camera(godot::Camera3D* new_camera);
+
     void _ready() override;
     void start();
     Client();

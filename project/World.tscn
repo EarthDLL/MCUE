@@ -1,11 +1,6 @@
 [gd_scene format=3 uid="uid://dpbckpcxvdl04"]
 
-[ext_resource type="FastNoiseLite" uid="uid://bmpv62n8c53lm" path="res://WorldNoise.tres" id="1_c6gwx"]
-[ext_resource type="Script" uid="uid://b7dx1447it88x" path="res://Client.gd" id="2_bcbcq"]
 [ext_resource type="PackedScene" uid="uid://sphvrrqf2ujl" path="res://Characters/Player.tscn" id="4_js7pq"]
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_eu7l1"]
-texture_filter = 0
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_bah7m"]
 
@@ -21,17 +16,7 @@ sky = SubResource("Sky_wygdx")
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_g31yo"]
 
-[node name="Client" type="Client" unique_id=2022034932 node_paths=PackedStringArray("chunk_manager", "render_manager", "player")]
-chunk_manager = NodePath("ChunkManager")
-render_manager = NodePath("RenderManager")
-noise = ExtResource("1_c6gwx")
-player = NodePath("Player")
-script = ExtResource("2_bcbcq")
-
-[node name="RenderManager" type="RenderManager" parent="." unique_id=1607494788]
-material = SubResource("StandardMaterial3D_eu7l1")
-
-[node name="ChunkManager" type="ChunkManager" parent="." unique_id=18854561]
+[node name="Client" type="Node3D" unique_id=1678046048]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=626853663]
 environment = SubResource("Environment_p1v5b")
@@ -55,7 +40,5 @@ mesh = SubResource("BoxMesh_wygdx")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="MeshInstance3D/StaticBody3D" unique_id=120385682]
 shape = SubResource("BoxShape3D_g31yo")
-
-[node name="BlockManager" type="BlockManager" parent="." unique_id=1601782658]
 
 [editable path="Player"]

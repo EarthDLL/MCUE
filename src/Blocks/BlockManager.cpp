@@ -3,6 +3,7 @@
 #include "Block.h"
 #include "Blocks/Dirt.h"
 #include "Blocks/Air.h"
+#include "godot_cpp/classes/engine.hpp"
 #include <cstdint>
 #include <memory>
 
@@ -10,6 +11,26 @@ namespace minecraft{
 
 void BlockManager::_bind_methods(){
 	
+}
+
+BlockManager::BlockManager(){
+	//注册单例
+    godot::Engine* engine = godot::Engine::get_singleton();
+    if(engine != nullptr){
+        engine -> register_singleton("BlockManager" , this);
+    }
+
+	singleton = this;
+}
+BlockManager::~BlockManager(){
+	godot::Engine* engine = godot::Engine::get_singleton();
+    if(engine != nullptr){
+        engine -> unregister_singleton("BlockManager" );
+    }
+}
+
+BlockManager* BlockManager::get_singleton(){
+	return singleton;
 }
 
 void BlockManager::initialize_block_infos(){
@@ -68,7 +89,7 @@ void BlockManager::add_block(std::shared_ptr<Block> block){
 }
 
 void BlockManager::_ready(){
-	initialize_block_infos();
+
 }
 
 }
