@@ -5,11 +5,13 @@
 #include <godot_cpp/core/defs.hpp>
 #include <godot_cpp/godot.hpp>
 
-#include "ChunkManager.h"
-#include "Client.h"
-#include "BlockManager.h"
-#include "ResManager.h"
-#include "Block.h"
+#include "Level/Chunk/ChunkManager.h"
+#include "Level/World.h"
+#include "Main/Client.h"
+#include "Blocks/BlockManager.h"
+#include "Resource/ResManager.h"
+#include "Blocks/Block.h"
+#include "GUI/Init.h"
 
 
 using namespace godot;
@@ -25,6 +27,8 @@ void initialize_gdextension_types(ModuleInitializationLevel p_level)
 	GDREGISTER_CLASS(minecraft::ResManager);
 	GDREGISTER_CLASS(minecraft::TextureInfo);
 	GDREGISTER_CLASS(minecraft::BlockManager);
+	GDREGISTER_CLASS(minecraft::GUI::GUIInit);
+	GDREGISTER_CLASS(minecraft::World);
 }
 
 void uninitialize_gdextension_types(ModuleInitializationLevel p_level) {

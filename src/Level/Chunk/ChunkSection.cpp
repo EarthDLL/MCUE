@@ -1,5 +1,5 @@
-#include "Block.h"
-#include "BlockManager.h"
+#include "Blocks/Block.h"
+#include "Blocks/BlockManager.h"
 #include "ChunkSection.h"
 #include <cstdint>
 #include <memory>

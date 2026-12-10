@@ -1,5 +1,5 @@
 #include "Client.h"
-#include "ChunkManager.h"
+#include "Level/Chunk/ChunkManager.h"
 #include "godot_cpp/classes/global_constants.hpp"
 #include "godot_cpp/classes/node3d.hpp"
 #include "godot_cpp/core/class_db.hpp"

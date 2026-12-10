@@ -14,6 +14,9 @@ namespace minecraft{
             std::vector<Dimension> dimensions;
 
         public:
-            
+            void _ready() override;
+            static void _bind_methods();
+            World();
+            ~World();
     };
 }

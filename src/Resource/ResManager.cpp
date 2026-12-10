@@ -11,9 +11,7 @@
 #include "godot_cpp/core/memory.hpp"
 #include "godot_cpp/core/object.hpp"
 #include "godot_cpp/core/property_info.hpp"
-#include "godot_cpp/variant/packed_vector2_array.hpp"
 #include "godot_cpp/variant/rect2i.hpp"
-#include "godot_cpp/variant/typed_array.hpp"
 #include "godot_cpp/variant/vector2.hpp"
 #include "godot_cpp/variant/vector2i.hpp"
 #include <unordered_map>
@@ -54,7 +52,7 @@ ResManager:: ~ResManager(){
 }
 
 void ResManager::_ready(){
-    load_resources();
+
 }
 
 
@@ -64,11 +62,16 @@ void ResManager::load_resources() {
     short uv_index = 0;
 
     godot::Ref<Image> block_material_image = Image::create_empty(BLOCK_TEX_MATERIAL_SIZE.x,BLOCK_TEX_MATERIAL_SIZE.y,false,Image::FORMAT_RGBA8);
-    
     godot::Ref<Image> cur_block_tx;
+
     ResourceLoader* RL = ResourceLoader::get_singleton();
-    for(int i = 0 ; i < block_textures.size() ; i++){
-        godot::Ref<Resource> res_media = RL->load(block_textures[i]);
+    const String info_path = "res://Resources/TextureInfos/Blocks/";
+    auto list = RL -> list_directory(info_path);
+
+    for(auto path : list){
+        if(path.ends_with("/")){continue;}
+
+        godot::Ref<Resource> res_media = RL->load(info_path + path);
         if(!res_media.is_valid()){continue;}
 
         godot::Ref<TextureInfo> info = Object::cast_to<TextureInfo>(res_media.ptr());
@@ -131,13 +134,6 @@ void ResManager::load_resources() {
     is_loaded = true;
 }
 
-void ResManager::set_block_textures(godot::TypedArray<String> bt){
-    block_textures = bt;
-}
-
-godot::TypedArray<String> ResManager::get_block_textures(){
-    return block_textures;
-}
 
 void TextureInfo::_bind_methods(){
     ClassDB::bind_method(godot::D_METHOD("get_id") , &TextureInfo::get_texture_id);
@@ -150,10 +146,7 @@ void TextureInfo::_bind_methods(){
 }
 
 void ResManager::_bind_methods(){
-    ClassDB::bind_method(godot::D_METHOD("get_block_textures") , &ResManager::get_block_textures);
-    ClassDB::bind_method(godot::D_METHOD("set_block_textures" , "new_block_textures") , &ResManager::set_block_textures);
 
-    ADD_PROPERTY(godot::PropertyInfo(Variant::ARRAY , "block_textures" , godot::PROPERTY_HINT_ARRAY_TYPE , "String") , "set_block_textures" , "get_block_textures");
 }
 
 }

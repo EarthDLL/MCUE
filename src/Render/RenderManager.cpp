@@ -1,10 +1,12 @@
 #include "RenderManager.h"
-#include "ChunkSection.h"
+#include "Level/Chunk/ChunkSection.h"
 #include "Resource/ResManager.h"
-#include "Chunk.h"
-#include "ChunkManager.h"
-#include "Block.h"
-#include "BlockManager.h"
+#include "Level/Chunk/Chunk.h"
+#include "Level/Chunk/ChunkManager.h"
+#include "Blocks/Block.h"
+#include "Blocks/BlockManager.h"
+#include "Tool/SettingGetter.h"
+#include "godot_cpp/classes/array_mesh.hpp"
 #include "godot_cpp/classes/engine.hpp"
 #include "godot_cpp/classes/global_constants.hpp"
 #include "godot_cpp/classes/mesh_instance3d.hpp"
@@ -26,6 +28,7 @@
 #include "godot_cpp/variant/vector2i.hpp"
 #include "godot_cpp/variant/vector3.hpp"
 #include "godot_cpp/variant/vector3i.hpp"
+#include <algorithm>
 #include <vector>
 
 namespace minecraft{
@@ -39,7 +42,7 @@ Engine* RenderManager::ENGINE = nullptr;
 ChunkManager* RenderManager::CM = nullptr;
 
 void RenderManager::_ready(){
-
+    view_range = std::clamp(godot::SettingGetter::get_setting<int>("minecraft/render/view_range" , godot::Variant(view_range)) , 0 , 256);
 }
 
 void RenderManager::set_player(Node3D* p){
@@ -210,7 +213,7 @@ void RenderManager::render_chunk(Chunk* chunk , ChunkRenderInfo& info ){
         final_surface[Mesh::ARRAY_TEX_UV] = uvs;
 
         MeshInstance3D* mesh_node = memnew(MeshInstance3D);
-        ArrayMesh* mesh = memnew(ArrayMesh);
+        godot::Ref<godot::ArrayMesh> mesh = memnew(ArrayMesh);
         mesh->add_surface_from_arrays(Mesh::PRIMITIVE_TRIANGLES , final_surface);
         mesh_node -> set_mesh(mesh);
         mesh_node-> set_material_override(material);

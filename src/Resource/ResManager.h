@@ -48,18 +48,16 @@ protected:
     const Vector2i BLOCK_TEX_MATERIAL_SIZE = Vector2i(1024 , 1024);
 
     Thread* load_thread;
-    godot::TypedArray<String> block_textures;
 
     std::unordered_map<std::string , int> block_uv_table;
     std::vector<PackedVector2Array> block_uv_list;
 
-    void load_resources();
+    
+public:
     ResManager();
     ~ResManager();
-public:
     void _ready() override;
-    void set_block_textures(godot::TypedArray<String> bt);
-    godot::TypedArray<String> get_block_textures();
+    void load_resources();
     static void _bind_methods();
 
     inline static bool is_loaded = false;

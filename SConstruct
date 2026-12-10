@@ -35,10 +35,18 @@ Run the following command to download godot-cpp:
     git submodule update --init --recursive""")
     sys.exit(1)
 
-env = SConscript("godot-cpp/SConstruct", {"api_version": 4.3, "env": env, "customs": customs})
+env = SConscript("godot-cpp/SConstruct", {"api_version": 4.7, "env": env, "customs": customs})
 
 env.Append(CPPPATH=["src/"])
-sources = Glob("src/**/*.cpp") + Glob("src/*.cpp")
+def glob_recursive(directory, ext):
+    result = []
+    for root, dirs, files in os.walk(directory):
+        for f in files:
+            if f.endswith(ext):
+                result.append(os.path.join(root, f))
+    return result
+
+sources = glob_recursive("src", ".cpp")
 
 if env["target"] in ["editor", "template_debug"]:
     try:

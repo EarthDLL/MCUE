@@ -16,7 +16,11 @@ namespace std {
     };
 };
 
+#define NOT_IN_EDITOR if(godot::Engine::get_singleton() -> is_editor_hint()){return;}
+
 #define WARN(mess) godot::UtilityFunctions::push_warning(mess);
+#define WARN_NODE_NOTFOUNDED \
+godot::UtilityFunctions::push_warning(godot::String("[Node Not Founded]File:")+godot::String(__FILE__)+godot::String(";Line:")+godot::String::num_int64(__LINE__));
 
 inline std::string str(godot::String Str){
     
@@ -34,3 +38,22 @@ public:
     ObjRef(T* v);
     ObjRef();
 };
+
+template<typename T>
+bool ObjRef<T>::is_instance_valid(){
+    return godot::ObjectDB::get_instance(obj_id) != nullptr;
+};
+template<typename T>
+T* ObjRef<T>::get_object(){
+    return is_instance_valid() ? obj : nullptr;
+};
+template<typename T>
+ObjRef<T>::ObjRef(T* v){
+    if(v == nullptr){return;}
+    obj = v;
+    obj_id = obj -> get_instance_id();
+};
+template<typename T>
+ObjRef<T>::ObjRef(){
+
+}

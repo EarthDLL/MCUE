@@ -12,24 +12,30 @@ config_version=5
 
 config/name="MCUE2"
 config/version="demo1"
-run/main_scene="uid://dpbckpcxvdl04"
+run/main_scene="uid://dvntl5gevmyd5"
 config/features=PackedStringArray("4.7", "Mobile")
+boot_splash/bg_color=Color(0.9372549, 0.19607843, 0.23921569, 1)
+boot_splash/stretch_mode=0
+boot_splash/image="uid://ce5awhiba84d5"
 config/icon="res://icon.svg"
-
-[autoload]
-
-ResManagerGlobal="uid://b7pg3ptmhaxm1"
+boot_splash/minimum_display_time=50
 
 [display]
 
 window/size/viewport_width=1280
 window/size/viewport_height=720
+window/size/window_width_override=1980
+window/size/window_height_override=1080
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=4
 window/vsync/vsync_mode=0
-window/size/viewport_height.editor=1080
-window/size/viewport_width.editor=1920
+
+[file_customization]
+
+folder_colors={
+"res://Resources/": "orange"
+}
 
 [input]
 
@@ -71,6 +77,10 @@ pointing/emulate_touch_from_mouse=true
 [minecraft]
 
 generator/base_noise="uid://bmpv62n8c53lm"
+render/view_range=8
+scene/entity/player=""
+gui/capture_point=true
+gui/capture_point.editor=false
 
 [physics]
 
