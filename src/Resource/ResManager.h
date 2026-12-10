@@ -49,16 +49,28 @@ protected:
 
     Thread* load_thread;
 
-    std::unordered_map<std::string , int> block_uv_table;
-    std::vector<PackedVector2Array> block_uv_list;
-
     
+    inline static ResManager* singleton;
+
+    //渲染
+    std::unordered_map<std::string , int> full_block_uv_table;
+    std::vector<PackedVector2Array> full_block_uv_list;
+    godot::Ref<godot::StandardMaterial3D> full_block_material;
+
 public:
     ResManager();
     ~ResManager();
+
     void _ready() override;
     void load_resources();
+
+    //渲染
+    std::unordered_map<std::string , int>* get_full_block_uv_table();
+    std::vector<PackedVector2Array>* get_full_block_uv_list();
+    godot::Ref<godot::StandardMaterial3D>* get_full_block_material();
+
     static void _bind_methods();
+    static ResManager* get_singleton();
 
     inline static bool is_loaded = false;
 };

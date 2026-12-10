@@ -8,14 +8,10 @@
 #include "Tool/SettingGetter.h"
 #include "godot_cpp/classes/array_mesh.hpp"
 #include "godot_cpp/classes/engine.hpp"
-#include "godot_cpp/classes/global_constants.hpp"
 #include "godot_cpp/classes/mesh_instance3d.hpp"
 #include "godot_cpp/classes/node3d.hpp"
 #include "godot_cpp/classes/thread.hpp"
-#include "godot_cpp/core/class_db.hpp"
 #include "godot_cpp/core/memory.hpp"
-#include "godot_cpp/core/object.hpp"
-#include "godot_cpp/core/property_info.hpp"
 #include "godot_cpp/variant/array.hpp"
 #include "godot_cpp/variant/callable.hpp"
 #include "godot_cpp/variant/callable_method_pointer.hpp"
@@ -149,6 +145,15 @@ void RenderManager::_physics_process(double _delta){
 }
 
 void RenderManager::initialize(){
+    //处理资源
+    auto RSM = ResManager::get_singleton();
+    if(RSM == nullptr){return;}
+    material = RSM -> get_full_block_material();
+    uv_list = RSM -> get_full_block_uv_list();
+    uv_table = RSM -> get_full_block_uv_table();
+
+
+    //清理数据
     block_start_uv.clear();
     block_start_uv.resize(BlockManager::block_state_count + 1);
     block_start_uv[0] = -1;
@@ -374,10 +379,6 @@ void RenderManager::launch_render(){
     UtilityFunctions::print("Finish rendering...\n" , TIME -> get_ticks_msec());
 }
 
-void RenderManager::_bind_methods(){
-    ClassDB::bind_method(godot::D_METHOD("get_material") , &RenderManager::get_material);
-    ClassDB::bind_method(godot::D_METHOD("set_material" , "material") , &RenderManager::set_material);
-    ADD_PROPERTY(godot::PropertyInfo(Variant::OBJECT , "material" , godot::PROPERTY_HINT_RESOURCE_TYPE , "BaseMaterial3D") , "set_material" , "get_material");
-}
+void RenderManager::_bind_methods(){}
 
 }

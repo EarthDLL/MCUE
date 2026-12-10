@@ -42,6 +42,8 @@ ResManager :: ResManager(){
     if(engine != nullptr){
         engine -> register_singleton("ResManager" , this);
     }
+
+    singleton = this;
 }
 
 ResManager:: ~ResManager(){
@@ -53,6 +55,10 @@ ResManager:: ~ResManager(){
 
 void ResManager::_ready(){
 
+}
+
+ResManager* ResManager::get_singleton(){
+    return singleton;
 }
 
 
@@ -97,7 +103,7 @@ void ResManager::load_resources() {
         block_material_image->blit_rect(cur_block_tx , Rect2i(Vector2i() , cur_block_tx->get_size()) , texture_endpoint_table[height]);
         texture_endpoint_table[height].x += height;
 
-        block_uv_table[str(info -> get_texture_id())] = uv_index;
+        full_block_uv_table[str(info -> get_texture_id())] = uv_index;
         PackedVector2Array uv_arr;
         uv_arr.append(Vector2(start_point / BLOCK_TEX_MATERIAL_SIZE));
         start_point.x += height;
@@ -108,30 +114,27 @@ void ResManager::load_resources() {
         start_point.x -= height;
         uv_arr.append(Vector2(start_point / BLOCK_TEX_MATERIAL_SIZE));
         uv_arr.append(uv_arr[0]);
-        block_uv_list.push_back(uv_arr);
+        full_block_uv_list.push_back(uv_arr);
         uv_index += 1;
     }
 
-    //传递给RenderManager
-    Engine* engine = Engine::get_singleton();
-    RenderManager* RDM;
-    if(engine != nullptr){
-        if(engine->has_singleton("RenderManager")){
-            RDM = Object::cast_to<RenderManager>(engine -> get_singleton("RenderManager"));
-            if(RDM != nullptr){
-                godot::Ref<ImageTexture> img_texture = ImageTexture::create_from_image(block_material_image);
-                godot::Ref<StandardMaterial3D> material = memnew(StandardMaterial3D);
-                material-> set_texture(StandardMaterial3D::TextureParam::TEXTURE_ALBEDO,img_texture);
-                material->set_texture_filter(godot::BaseMaterial3D::TEXTURE_FILTER_NEAREST);
-                RDM -> set_material(material);
-
-                RDM -> set_uv_list(&block_uv_list);
-                RDM -> set_uv_table(&block_uv_table);
-            }
-        }
-    }
-
+    //生成着色器
+    godot::Ref<ImageTexture> img_texture = ImageTexture::create_from_image(block_material_image);
+    full_block_material = memnew(StandardMaterial3D);
+    full_block_material-> set_texture(StandardMaterial3D::TextureParam::TEXTURE_ALBEDO,img_texture);
+    full_block_material->set_texture_filter(godot::BaseMaterial3D::TEXTURE_FILTER_NEAREST);
+    
     is_loaded = true;
+}
+
+std::unordered_map<std::string , int>* ResManager::get_full_block_uv_table(){
+    return &full_block_uv_table;
+}
+std::vector<PackedVector2Array>* ResManager::get_full_block_uv_list(){
+    return &full_block_uv_list;
+}
+godot::Ref<godot::StandardMaterial3D>* ResManager::get_full_block_material(){
+    return &full_block_material;
 }
 
 

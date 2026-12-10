@@ -54,11 +54,15 @@ protected:
     static const short LOCK_SYMBOL = 1;
     std::unordered_map<Vector2i , ChunkRenderInfo> render_infos;
 
+    //从ResManager获取的指针
     godot::Ref<BaseMaterial3D> material = nullptr;
     std::vector<PackedVector2Array>* uv_list;
     std::unordered_map<std::string , int>* uv_table;
-    std::vector<int> block_uvs;
-    std::vector<int> block_start_uv;
+
+    //本地数据
+    inline static std::vector<int> block_uvs;
+    inline static std::vector<int> block_start_uv;
+
     ObjRef<Node3D> player;
     std::vector<Chunk*> render_pool;
 
@@ -74,8 +78,8 @@ protected:
     Vector2i render_from = Vector2i();
     Vector2i render_to = Vector2i();
 public:
-    inline static bool is_resources_loaded = false;
-    inline static bool is_loaded = false;
+    //所有RenderManager共用一套数据即可
+    static inline bool is_loaded = false;
 
     static void _bind_methods();
     void _ready() override;
