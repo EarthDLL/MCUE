@@ -48,6 +48,7 @@ namespace minecraft {
         virtual BlockState* get_block_state(uint32_t id);
         virtual uint32_t get_id(BlockState* state);
         BPalette();
+        virtual ~BPalette() = default;
     };
 
     class BPaletteMIN : public BPalette{
@@ -57,6 +58,7 @@ namespace minecraft {
         BPaletteMIN(BlockState* default_state);
         BlockState* get_block_state(uint32_t id) override;
         uint32_t get_id(BlockState* state) override;
+        ~BPaletteMIN() override = default;
     };
 
     class BPaletteSMALL : public BPalette{
@@ -67,6 +69,7 @@ namespace minecraft {
         BPaletteSMALL(BlockState* default_state);
         BlockState* get_block_state(uint32_t id) override;
         uint32_t get_id(BlockState* state) override;
+        ~BPaletteSMALL() override = default;
     };
 
     class BPaletteBIG : public BPalette{
@@ -77,6 +80,7 @@ namespace minecraft {
         BPaletteBIG(BlockState* default_state);
         BlockState* get_block_state(uint32_t id) override;
         uint32_t get_id(BlockState* state) override;
+        ~BPaletteBIG() override = default;
     };
 
     class BPaletteGLOBAL : public BPalette{
@@ -86,5 +90,6 @@ namespace minecraft {
         BPaletteGLOBAL(BlockState* default_state);
         BlockState* get_block_state(uint32_t id) override;
         uint32_t get_id(BlockState* state) override;
+        ~BPaletteGLOBAL() override = default;
     };
 }

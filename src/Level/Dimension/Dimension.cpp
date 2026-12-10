@@ -1,12 +1,17 @@
 #include "Dimension.h"
+#include "Level/World.h"
 #include "Level/Chunk/ChunkManager.h"
+#include "DimensionInfo.h"
 #include "Tool/Tool.h"
+#include "godot_cpp/core/memory.hpp"
 
 using namespace minecraft;
 
-Dimension::Dimension(std::string new_id , std::string new_noise_id , bool defaulted)
-    :id(new_id) , noise_id(new_noise_id) , is_default(defaulted){
-
+Dimension::Dimension(World* _world,godot::Ref<DimensionInfo> info)
+    :id(info -> get_id().utf8().get_data())  , is_default(info -> get_default()) , world(_world){
+        if(is_default){
+            world -> set_default_dimension(this);
+        }
 }
 
 Dimension::Dimension(){
@@ -17,10 +22,22 @@ Dimension::~Dimension(){
 }
 
 void Dimension::_ready(){
-    chunk_manager = memnew(ChunkManager(noise_id));
+    chunk_manager = memnew(ChunkManager(info));
     call_deferred("add_child" , chunk_manager);
+
+    entity_manager = memnew(EntityManager(this));
+    call_deferred("add_child" , entity_manager);
+
 }
 
 void Dimension::_bind_methods(){
 
+}
+
+World* Dimension::get_world(){
+    return world;
+}
+
+std::string Dimension::get_id(){
+    return id;
 }

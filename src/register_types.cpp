@@ -6,12 +6,14 @@
 #include <godot_cpp/godot.hpp>
 
 #include "Level/Chunk/ChunkManager.h"
+#include "Level/Dimension/DimensionInfo.h"
 #include "Level/World.h"
 #include "Main/Client.h"
 #include "Blocks/BlockManager.h"
 #include "Resource/ResManager.h"
 #include "Blocks/Block.h"
 #include "GUI/Init.h"
+#include "Entities/EntityManager.h"
 
 
 using namespace godot;
@@ -29,7 +31,9 @@ void initialize_gdextension_types(ModuleInitializationLevel p_level)
 	GDREGISTER_CLASS(minecraft::BlockManager);
 	GDREGISTER_CLASS(minecraft::GUI::GUIInit);
 	GDREGISTER_CLASS(minecraft::World);
-	//GDREGISTER_CLASS(minecraft::Dimension);
+	GDREGISTER_CLASS(minecraft::Dimension);
+	GDREGISTER_CLASS(minecraft::EntityManager);
+	GDREGISTER_CLASS(minecraft::DimensionInfo);
 }
 
 void uninitialize_gdextension_types(ModuleInitializationLevel p_level) {

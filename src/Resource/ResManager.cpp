@@ -6,6 +6,7 @@
 #include "godot_cpp/classes/image.hpp"
 #include "godot_cpp/classes/object.hpp"
 #include "godot_cpp/classes/ref.hpp"
+#include "godot_cpp/classes/resource_loader.hpp"
 #include "godot_cpp/classes/standard_material3d.hpp"
 #include "godot_cpp/core/class_db.hpp"
 #include "godot_cpp/core/memory.hpp"
@@ -61,8 +62,28 @@ ResManager* ResManager::get_singleton(){
     return singleton;
 }
 
+void ResManager::load_resources(){
+    load_full_blocks();
+    load_dimensions();
+}
 
-void ResManager::load_resources() {
+void ResManager::load_dimensions(){
+    godot::ResourceLoader* RL = godot::ResourceLoader::get_singleton();
+    godot::String path = "res://Data/Dimensions/";
+    auto names = RL -> list_directory(path);
+
+    for(auto file_name : names){
+        if(file_name.ends_with("\\")){continue;}
+
+        auto raw_res = RL -> load(path + file_name);
+        godot::Ref<DimensionInfo> info = raw_res;
+        if(!info.is_valid()){continue;}
+
+        dimension_infos.push_back(info);
+    }
+}
+
+void ResManager::load_full_blocks() {
     std::unordered_map<short , Vector2i> texture_endpoint_table;
     short endpoint_height = 0;
     short uv_index = 0;

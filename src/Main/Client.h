@@ -12,10 +12,13 @@ namespace minecraft{
 using ClassDB = godot::ClassDB;
 using Variant = godot::Variant;
 
+class World;
+
 class Client : public godot::Node3D{
     GDCLASS(Client , godot::Node3D)
 
 protected:
+    World* world = nullptr;
     //客户端管理
     RenderManager* render_manager = nullptr;
 
@@ -31,6 +34,7 @@ public:
     void _ready() override;
     void start();
     Client();
+    Client(World* _world);
     ~Client();
     static void _bind_methods();
 };

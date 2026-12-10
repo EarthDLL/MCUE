@@ -22,8 +22,16 @@ Engine* ChunkManager::ENGINE = nullptr;
 
 void ChunkManager::_bind_methods(){}
 
-ChunkManager::ChunkManager(std::string noise_id){
-    this -> noise_id = noise_id;
+ChunkManager::ChunkManager(godot::Ref<DimensionInfo> info) :empty_section(){
+
+    map_noise = info -> get_noise();
+    if(map_noise.is_valid()){
+        is_loaded = true;
+    }else{
+        WARN("MapNoise Cannot be Loaded!")
+    }
+    base_line_height = info -> get_base_line();
+    chunk_height = info -> get_height();
 
     Engine* engine = Engine::get_singleton();
     if(engine != nullptr){
@@ -43,7 +51,10 @@ ChunkManager::~ChunkManager(){
     if(engine != nullptr){
         engine -> unregister_singleton("ChunkManager");
     }
-    delete empty_section;
+}
+
+ChunkSection* ChunkManager::get_empty_section(){
+    return &empty_section;
 }
 
 void ChunkManager::set_base_line_height( int new_height ){
@@ -141,13 +152,7 @@ bool ChunkManager::is_chunk_pinned(Vector2i index){
 };
 
 void ChunkManager::_ready(){
-    auto res = LOAD(godot::SettingGetter::get_setting<godot::String>(godot::String("minecraft/generator/noise/") + godot::String( noise_id.data()) , "?"));
-    map_noise = res;
-    if(map_noise.is_valid()){
-        is_loaded = true;
-    }else{
-        WARN("MapNoise Cannot be Loaded!")
-    }
+    
 }
 
 }

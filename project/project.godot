@@ -24,8 +24,8 @@ boot_splash/minimum_display_time=50
 
 window/size/viewport_width=1280
 window/size/viewport_height=720
-window/size/window_width_override=1980
-window/size/window_height_override=1080
+window/size/window_width_override=990
+window/size/window_height_override=540
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=4
@@ -80,6 +80,8 @@ render/view_range=8
 scene/entity/player=""
 gui/capture_point=true
 gui/capture_point.editor=false
+generator/noise/overworld="uid://bmpv62n8c53lm"
+overworld/environment="uid://d6rmrvxe0q1f"
 
 [physics]
 

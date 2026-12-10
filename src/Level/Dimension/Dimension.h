@@ -1,27 +1,40 @@
+#pragma  once
 
 #include "Level/Chunk/ChunkManager.h"
+#include "Entities/EntityManager.h"
+#include "DimensionInfo.h"
 #include "godot_cpp/classes/node3d.hpp"
+#include "godot_cpp/classes/ref.hpp"
+#include "godot_cpp/classes/resource.hpp"
 #include "godot_cpp/classes/wrapped.hpp"
+#include "godot_cpp/variant/string.hpp"
+#include <cstdint>
 #include <string>
  
 namespace minecraft{
+    class World;
+
     class Dimension : public godot::Node3D{
         GDCLASS(Dimension , godot::Node3D)
 
         protected:
             std::string id = "";
-            std::string noise_id = "";
+            godot::Ref<DimensionInfo> info;
             bool is_default = false;
 
             ChunkManager* chunk_manager;
-
+            EntityManager* entity_manager;
+            World* world = nullptr;
 
         public:
-            ~Dimension();
+            virtual ~Dimension();
             Dimension();
-            Dimension(std::string new_id , std::string noise_id , bool defaulted = false);
+            Dimension(World* _world,godot::Ref<DimensionInfo> info);
 
             void _ready() override;
             static void _bind_methods();
+            World* get_world();
+            std::string get_id();
     };
+    
 }

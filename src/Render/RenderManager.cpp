@@ -177,7 +177,6 @@ void RenderManager::initialize(){
     ENGINE = Engine::get_singleton();
     CM = dynamic_cast<ChunkManager*>(ENGINE -> get_singleton("ChunkManager"));
     if(CM == nullptr){WARN("CM not exists!");return;}
-    CM -> empty_section = new ChunkSection();
 
     is_loaded = true;
     call_deferred("set_physics_process" , true);
@@ -336,20 +335,20 @@ void RenderManager::launch_render(){
             SectionConatiner container{};
             container.chunk_index = chunk -> chunk_index;
             container.container[1][1][1] = &(chunk -> sections[i]);
-            container.container[0][1][1] = (i > 0) ? &(chunk -> sections[i-1]) : CM -> empty_section;
-            container.container[2][1][1] = (i < chunk->section_count-1) ? &(chunk -> sections[i+1]) : CM -> empty_section;
+            container.container[0][1][1] = (i > 0) ? &(chunk -> sections[i-1]) : CM -> get_empty_section();
+            container.container[2][1][1] = (i < chunk->section_count-1) ? &(chunk -> sections[i+1]) : CM -> get_empty_section();
             if(edge_chunks[0] != nullptr){
                 container.container[1][0][1] = &(edge_chunks[0] -> sections[i]);
-            }else{container.container[1][0][1] = CM -> empty_section;}
+            }else{container.container[1][0][1] = CM -> get_empty_section();}
             if(edge_chunks[1] != nullptr){
                 container.container[1][2][1] = &(edge_chunks[1] -> sections[i]);
-            }else{container.container[1][2][1] = CM -> empty_section;}
+            }else{container.container[1][2][1] = CM -> get_empty_section();}
             if(edge_chunks[2] != nullptr){
                 container.container[1][1][0] = &(edge_chunks[2] -> sections[i]);
-            }else{container.container[1][1][0] = CM -> empty_section;}
+            }else{container.container[1][1][0] = CM -> get_empty_section();}
             if(edge_chunks[3] != nullptr){
                 container.container[1][1][2] = &(edge_chunks[3] -> sections[i]);
-            }else{container.container[1][1][2] = CM -> empty_section;}
+            }else{container.container[1][1][2] = CM -> get_empty_section();}
             render_section(render_info , &container, i);
         }
 

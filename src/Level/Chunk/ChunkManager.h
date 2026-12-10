@@ -3,6 +3,7 @@
 #include "Chunk.h"
 #include "ChunkSection.h"
 #include "Tool/Tool.h"
+#include "Level/Dimension/DimensionInfo.h"
 #include "godot_cpp/classes/engine.hpp"
 #include "godot_cpp/classes/node3d.hpp"
 #include "godot_cpp/classes/noise.hpp"
@@ -38,7 +39,6 @@ protected:
     int max_chunk_count = 1024;
 
     //维度的信息
-    std::string noise_id = "";
     uint16_t chunk_height = 256;
     int base_line_height = 0;
     godot::Ref<Noise> map_noise;
@@ -51,10 +51,10 @@ protected:
     void generate_chunk(Vector2i id);
 public:
     inline static bool is_loaded = false;
-    ChunkSection* empty_section;
+    ChunkSection empty_section;
 
     ChunkManager();
-    ChunkManager(std::string noise_id);
+    ChunkManager(godot::Ref<DimensionInfo> info);
     ~ChunkManager();
 
     //维度信息
@@ -75,6 +75,7 @@ public:
     bool is_chunk_loaded(Vector2i index);
     uint16_t get_chunk_count();
     void check_chunks();
+    ChunkSection* get_empty_section();
     
 };
 
