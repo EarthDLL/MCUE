@@ -1,4 +1,7 @@
 #include "RenderManager.h"
+#include "Level/Dimension/Dimension.h"
+#include "Level/World.h"
+#include "Main/Client.h"
 #include "Level/Chunk/ChunkSection.h"
 #include "Resource/ResManager.h"
 #include "Level/Chunk/Chunk.h"
@@ -6,11 +9,14 @@
 #include "Blocks/Block.h"
 #include "Blocks/BlockManager.h"
 #include "Tool/SettingGetter.h"
+#include "Tool/Tool.h"
 #include "godot_cpp/classes/array_mesh.hpp"
 #include "godot_cpp/classes/engine.hpp"
+#include "godot_cpp/classes/environment.hpp"
 #include "godot_cpp/classes/mesh_instance3d.hpp"
 #include "godot_cpp/classes/node3d.hpp"
 #include "godot_cpp/classes/thread.hpp"
+#include "godot_cpp/classes/world_environment.hpp"
 #include "godot_cpp/core/memory.hpp"
 #include "godot_cpp/variant/array.hpp"
 #include "godot_cpp/variant/callable.hpp"
@@ -31,19 +37,12 @@ namespace minecraft{
 
 static const Vector3 CUBE_VEC[] = {
     Vector3(0,1,0) , Vector3(1,1,0) , Vector3(0,1,1), Vector3(1,1,1) , Vector3(0,0,0) , Vector3(1,0,0) , Vector3(0,0,1), Vector3(1,0,1)
-}; 
-
-Time* RenderManager::TIME = nullptr;
-Engine* RenderManager::ENGINE = nullptr;
-ChunkManager* RenderManager::CM = nullptr;
+};
 
 void RenderManager::_ready(){
     view_range = std::clamp(godot::SettingGetter::get_setting<int>("minecraft/render/view_range" , godot::Variant(view_range)) , 0 , 256);
 }
 
-void RenderManager::set_player(Node3D* p){
-    player = ObjRef<Node3D>(p);
-}
 
 godot::Ref<BaseMaterial3D> RenderManager::get_material(){
     return material;
@@ -60,12 +59,46 @@ void RenderManager::set_uv_table(std::unordered_map<std::string , int>* n){
     uv_table = n;
 };
 
+void RenderManager::set_camera(godot::Camera3D* p_camera){
+    camera = p_camera;
+}
+
+
 RenderManager::RenderManager(){
     //初始化
     render_pool.reserve(512);
 }
 
 RenderManager::~RenderManager(){
+}
+
+Client* RenderManager::get_client(){
+    return client;
+}
+
+void RenderManager::set_client(Client* p_client){
+    client = p_client;
+}
+
+void RenderManager::init_by_dimension(godot::Ref<DimensionInfo> dimension_info){
+    auto client = get_client();
+    if(client == nullptr){WARN("Client was nullptr!") return;}
+    auto world = client -> get_world();
+    if(client == nullptr){WARN("World was nullptr!") return;}
+    Dimension* di = world -> get_dimension(dimension_info->get_id().utf8().get_data());
+    if(di == nullptr){WARN("Dimension was Not Founded!") return;}
+    
+    CM = di -> get_chunk_manager();
+    //TODO:清理目前的区块
+
+    //全局环境
+    auto raw_res = LOAD(dimension_info->get_env().utf8().get_data());
+    godot::Ref<godot::Environment> env = raw_res;
+    if(env.is_valid()){
+        godot::WorldEnvironment* environment = memnew(godot::WorldEnvironment);
+        environment->set_environment(env);
+        add_child(environment);
+    }
 }
 
 
@@ -78,18 +111,19 @@ void RenderManager::_physics_process(double _delta){
         }
         return;
     }
+    if(CM == nullptr){return;}
     
-    if(ENGINE -> get_physics_frames() % 60 != 0){return;}
+    if(ENGINE -> get_physics_frames() % 20 != 0){return;}
     if(render_thread.is_valid()){
         if(!render_thread->is_alive()){
             render_thread->wait_to_finish();
             render_thread = nullptr;
         }
     }
-    if(player.is_instance_valid() && render_thread.is_null()){
+    if(camera != nullptr && render_thread.is_null()){
         render_pool.clear();
 
-        Vector3 pos = player.get_object() -> get_position();
+        Vector3 pos = camera -> get_position();
         Vector3i from_index = Vector3i(pos/16);
         render_from = Vector2i(from_index.x - view_range , from_index.z - view_range);
         render_to = Vector2i(from_index.x + view_range , from_index.z + view_range);

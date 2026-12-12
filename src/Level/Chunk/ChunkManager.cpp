@@ -2,6 +2,7 @@
 #include "Chunk.h"
 #include "Tool/SettingGetter.h"
 #include "ChunkSection.h"
+#include "Tool/Tool.h"
 #include "godot_cpp/classes/engine.hpp"
 #include "godot_cpp/classes/project_settings.hpp"
 #include "godot_cpp/classes/resource_loader.hpp"
@@ -24,12 +25,14 @@ void ChunkManager::_bind_methods(){}
 
 ChunkManager::ChunkManager(godot::Ref<DimensionInfo> info) :empty_section(){
 
-    map_noise = info -> get_noise();
+    map_noise = LOAD(info -> get_noise());
     if(map_noise.is_valid()){
         is_loaded = true;
     }else{
         WARN("MapNoise Cannot be Loaded!")
     }
+
+    
     base_line_height = info -> get_base_line();
     chunk_height = info -> get_height();
 

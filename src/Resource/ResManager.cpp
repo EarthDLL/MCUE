@@ -154,8 +154,8 @@ std::unordered_map<std::string , int>* ResManager::get_full_block_uv_table(){
 std::vector<PackedVector2Array>* ResManager::get_full_block_uv_list(){
     return &full_block_uv_list;
 }
-godot::Ref<godot::StandardMaterial3D>* ResManager::get_full_block_material(){
-    return &full_block_material;
+godot::Ref<godot::StandardMaterial3D> ResManager::get_full_block_material(){
+    return full_block_material;
 }
 
 

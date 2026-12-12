@@ -18,14 +18,17 @@ using Variant = godot::Variant;
 class DimensionInfo :public godot::Resource{
     GDCLASS(DimensionInfo , godot::Resource)
     protected:
-        godot::Ref<godot::Noise> noise;
+        godot::String noise_path;
+        godot::String env_path;
         uint16_t height = 256;
         godot::String id = "";
         int base_line = 0;
         bool is_default = false;
     public:
-        void set_noise(godot::Ref<godot::Noise> p_noise);
-        godot::Ref<godot::Noise> get_noise() const;
+        void set_noise(godot::String p_noise);
+        godot::String get_noise() const;
+        void set_env(godot::String p_env);
+        godot::String get_env() const;
         void set_height(uint16_t p_height);
         uint16_t get_height() const;
         void set_id(godot::String p_id);

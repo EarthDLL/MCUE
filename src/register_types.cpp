@@ -5,6 +5,7 @@
 #include <godot_cpp/core/defs.hpp>
 #include <godot_cpp/godot.hpp>
 
+#include "Input/CameraControl.h"
 #include "Level/Chunk/ChunkManager.h"
 #include "Level/Dimension/DimensionInfo.h"
 #include "Level/World.h"
@@ -14,6 +15,7 @@
 #include "Blocks/Block.h"
 #include "GUI/Init.h"
 #include "Entities/EntityManager.h"
+#include "Input/CameraControlKeyBoard.h"
 
 
 using namespace godot;
@@ -34,6 +36,8 @@ void initialize_gdextension_types(ModuleInitializationLevel p_level)
 	GDREGISTER_CLASS(minecraft::Dimension);
 	GDREGISTER_CLASS(minecraft::EntityManager);
 	GDREGISTER_CLASS(minecraft::DimensionInfo);
+	GDREGISTER_CLASS(minecraft::CameraControl);
+	GDREGISTER_CLASS(minecraft::CameraControlKeyBoard);
 }
 
 void uninitialize_gdextension_types(ModuleInitializationLevel p_level) {

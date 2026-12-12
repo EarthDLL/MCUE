@@ -19,7 +19,7 @@ namespace std {
 #define NOT_IN_EDITOR if(godot::Engine::get_singleton() -> is_editor_hint()){return;}
 #define LOAD(path) godot::ResourceLoader::get_singleton() -> load(path);
 
-#define WARN(mess) godot::UtilityFunctions::push_warning(godot::String("[") + godot::String(__FILE__) + godot::String(": Line") + godot::String::num_int64(__LINE__) + godot::String(":") + godot::String(mess));
+#define WARN(mess) godot::UtilityFunctions::push_warning(godot::String("[") + godot::String(__FILE__) + godot::String("]Line") + godot::String::num_int64(__LINE__) + godot::String(":") + godot::String(mess));
 #define WARN_NODE_NOTFOUNDED \
 godot::UtilityFunctions::push_warning(godot::String("[Node Not Founded]File:")+godot::String(__FILE__)+godot::String(";Line:")+godot::String::num_int64(__LINE__));
 

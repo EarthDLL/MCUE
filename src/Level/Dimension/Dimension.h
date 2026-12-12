@@ -22,8 +22,8 @@ namespace minecraft{
             godot::Ref<DimensionInfo> info;
             bool is_default = false;
 
-            ChunkManager* chunk_manager;
-            EntityManager* entity_manager;
+            ChunkManager* chunk_manager = nullptr;
+            EntityManager* entity_manager = nullptr;
             World* world = nullptr;
 
         public:
@@ -35,6 +35,8 @@ namespace minecraft{
             static void _bind_methods();
             World* get_world();
             std::string get_id();
+            ChunkManager* get_chunk_manager();
+            godot::Ref<DimensionInfo> get_dimension_info() const;
     };
     
 }

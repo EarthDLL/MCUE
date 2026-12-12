@@ -6,10 +6,12 @@
 #include "Render/RenderManager.h"
 #include "Resource/ResManager.h"
 #include "Main/Client.h"
+#include "Tool/Tool.h"
 #include "godot_cpp/classes/engine.hpp"
 #include "godot_cpp/classes/thread.hpp"
 #include "godot_cpp/core/memory.hpp"
 #include "godot_cpp/variant/callable_method_pointer.hpp"
+#include <string>
 
 
 using namespace minecraft;
@@ -39,12 +41,24 @@ void World::register_dimension(godot::Ref<DimensionInfo> info){
     dimensions.push_back(di);
 }
 
+Dimension* World::get_dimension(std::string id){
+    for(auto di : dimensions){
+        if(di->get_id() == id){
+            return di;
+        }
+    }
+    return nullptr;
+}
+
 void World::load(){
     ResManager* RSM = ResManager::get_singleton();
     if(RSM != nullptr){RSM->load_resources();}
+    else{WARN("RSM was not founded!")}
 
     BlockManager* BM = BlockManager::get_singleton();
     if(BM != nullptr){BM -> initialize_block_infos();}
+    else{WARN("BM was not founded!")}
+
 
     //服务端
     for(auto info : RSM -> dimension_infos){

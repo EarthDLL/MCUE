@@ -77,7 +77,7 @@ public:
     //渲染
     std::unordered_map<std::string , int>* get_full_block_uv_table();
     std::vector<PackedVector2Array>* get_full_block_uv_list();
-    godot::Ref<godot::StandardMaterial3D>* get_full_block_material();
+    godot::Ref<godot::StandardMaterial3D> get_full_block_material();
 
     static void _bind_methods();
     static ResManager* get_singleton();

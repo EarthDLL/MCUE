@@ -37,5 +37,6 @@ namespace minecraft{
 
             Dimension* get_default_dimension();
             void set_default_dimension(Dimension* di);
+            Dimension* get_dimension(std::string id);
     };
 }

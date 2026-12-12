@@ -12,6 +12,7 @@ Dimension::Dimension(World* _world,godot::Ref<DimensionInfo> info)
         if(is_default){
             world -> set_default_dimension(this);
         }
+    this -> info = info;
 }
 
 Dimension::Dimension(){
@@ -21,7 +22,17 @@ Dimension::~Dimension(){
     
 }
 
+ChunkManager* Dimension::get_chunk_manager(){
+    return chunk_manager;
+}
+
+godot::Ref<DimensionInfo> Dimension::get_dimension_info() const{
+    return info;
+}
+
 void Dimension::_ready(){
+    if(info.is_null()){return;}
+    
     chunk_manager = memnew(ChunkManager(info));
     call_deferred("add_child" , chunk_manager);
 

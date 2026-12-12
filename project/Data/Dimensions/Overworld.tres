@@ -1,0 +1,7 @@
+[gd_resource type="DimensionInfo" format=3 uid="uid://c0hr16xvspa0l"]
+
+[resource]
+noise_path = "res://Resources/Noise/WorldNoise.tres"
+id = "minecraft:overworld"
+is_default = true
+environment_path = "res://Resources/Environment/Overworld.tres"

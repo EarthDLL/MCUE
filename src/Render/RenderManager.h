@@ -2,8 +2,10 @@
 
 #include "Level/Chunk/Chunk.h"
 #include "Level/Chunk/ChunkManager.h"
+#include "Level/Dimension/DimensionInfo.h"
 #include "Render/SectionContainer.h"
 #include "godot_cpp/classes/base_material3d.hpp"
+#include "godot_cpp/classes/camera3d.hpp"
 #include "godot_cpp/classes/mesh.hpp"
 #include "godot_cpp/classes/mesh_instance3d.hpp"
 #include "godot_cpp/classes/node3d.hpp"
@@ -16,6 +18,7 @@
 #include "godot_cpp/variant/vector3.hpp"
 #include "godot_cpp/variant/vector4.hpp"
 #include "godot_cpp/variant/vector4i.hpp"
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <unordered_map>
@@ -25,6 +28,7 @@
 namespace minecraft{
 
 class RenderManager;
+class Client;
 
 using RMD = RenderManager;
 using Vector4i = godot::Vector4i;
@@ -38,6 +42,7 @@ using PackedVector3Array = godot::PackedVector3Array;
 using Array = godot::Array;
 using Mesh = godot::Mesh;
 using ArrayMesh = godot::ArrayMesh;
+using Camera3D = godot::Camera3D;
 
 
 class RenderManager : public godot::Node3D {
@@ -50,6 +55,7 @@ class RenderManager : public godot::Node3D {
         MeshInstance3D* instance;
         std::vector<godot::Array> mesh_data;
     };
+
 protected:
     static const short LOCK_SYMBOL = 1;
     std::unordered_map<Vector2i , ChunkRenderInfo> render_infos;
@@ -59,18 +65,21 @@ protected:
     std::vector<PackedVector2Array>* uv_list;
     std::unordered_map<std::string , int>* uv_table;
 
+    //世界
+    Client* client = nullptr;
+
     //本地数据
     inline static std::vector<int> block_uvs;
     inline static std::vector<int> block_start_uv;
 
-    ObjRef<Node3D> player;
+    Camera3D* camera = nullptr;
     std::vector<Chunk*> render_pool;
 
     godot::Ref<Thread> render_thread;
 
-    static Time* TIME;
-    static Engine* ENGINE;
-    static ChunkManager* CM;
+    Time* TIME = nullptr;
+    Engine* ENGINE = nullptr;
+    ChunkManager* CM = nullptr;
 
     short view_range = 8;
 
@@ -87,14 +96,17 @@ public:
     void launch_render();
     void render_chunk(Chunk* chunk , ChunkRenderInfo& info );
     void render_section(ChunkRenderInfo& info , SectionConatiner* container , int index);
+    void init_by_dimension(godot::Ref<DimensionInfo> dimension_info);
     ~RenderManager();
     RenderManager();
 
     void set_material(godot::Ref<BaseMaterial3D> new_material);
     godot::Ref<BaseMaterial3D> get_material();
-    void set_player(Node3D* p);
     void set_uv_list(std::vector<PackedVector2Array>* n);
     void set_uv_table( std::unordered_map<std::string , int>* n);
+    void set_client(Client* p_client);
+    Client* get_client();
+    void set_camera(godot::Camera3D* p_camera);
     void initialize();
 };
 
