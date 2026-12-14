@@ -10,6 +10,7 @@
 #include "Blocks/BlockManager.h"
 #include "Tool/SettingGetter.h"
 #include "Tool/Tool.h"
+#include "Blocks/BlockPropertyWrapper.h"
 #include "godot_cpp/classes/array_mesh.hpp"
 #include "godot_cpp/classes/engine.hpp"
 #include "godot_cpp/classes/environment.hpp"
@@ -31,13 +32,41 @@
 #include "godot_cpp/variant/vector3.hpp"
 #include "godot_cpp/variant/vector3i.hpp"
 #include <algorithm>
+#include <cstdint>
+#include <iterator>
 #include <vector>
 
 namespace minecraft{
-
-static const Vector3 CUBE_VEC[] = {
-    Vector3(0,1,0) , Vector3(1,1,0) , Vector3(0,1,1), Vector3(1,1,1) , Vector3(0,0,0) , Vector3(1,0,0) , Vector3(0,0,1), Vector3(1,0,1)
+/*
+static const Vector3 CUBE_VEC[6][6] = {
+    {Vector3(1,1,0), Vector3(0,1,0), Vector3(0,0,0), Vector3(0,0,0), Vector3(1,0,0), Vector3(1,1,0)},North
+    {Vector3(0,1,1), Vector3(1,1,1), Vector3(1,0,1), Vector3(1,0,1), Vector3(0,0,1), Vector3(0,1,1)},South
+    {Vector3(0,1,0), Vector3(0,1,1), Vector3(0,0,1), Vector3(0,0,1), Vector3(0,0,0), Vector3(0,1,0)},West
+    {Vector3(1,1,1), Vector3(1,1,0), Vector3(1,0,0), Vector3(1,0,0), Vector3(1,0,1), Vector3(1,1,1)},East
+    {Vector3(0,1,0), Vector3(1,1,0), Vector3(1,1,1), Vector3(1,1,1), Vector3(0,1,1), Vector3(0,1,0)},Up
+    {Vector3(1,0,0), Vector3(0,0,0), Vector3(0,0,1), Vector3(0,0,1), Vector3(1,0,1), Vector3(1,0,0)},Down
 };
+*/
+static const Vector3 CUBE_VEC_SET[36] = {
+    Vector3(1,1,0), Vector3(0,1,0), Vector3(0,0,0), Vector3(0,0,0), Vector3(1,0,0), Vector3(1,1,0),
+    Vector3(0,1,1), Vector3(1,1,1), Vector3(1,0,1), Vector3(1,0,1), Vector3(0,0,1), Vector3(0,1,1),
+    Vector3(0,1,0), Vector3(0,1,1), Vector3(0,0,1), Vector3(0,0,1), Vector3(0,0,0), Vector3(0,1,0),
+    Vector3(1,1,1), Vector3(1,1,0), Vector3(1,0,0), Vector3(1,0,0), Vector3(1,0,1), Vector3(1,1,1),
+    Vector3(0,1,0), Vector3(1,1,0), Vector3(1,1,1), Vector3(1,1,1), Vector3(0,1,1), Vector3(0,1,0),
+    Vector3(1,0,0), Vector3(0,0,0), Vector3(0,0,1), Vector3(0,0,1), Vector3(1,0,1), Vector3(1,0,0),
+};
+static const Vector3 FULL_BLOCK_OFFEST[6]{
+    Vector3i(0,0,-1) , Vector3(0,0,1) , Vector3(-1,0,0), Vector3(1,0,0) , Vector3(0,1,0) , Vector3(-1,0,0)
+};
+
+// --- BlockModelData ---
+BlockModelData::BlockModelData(uint32_t p_list_index , std::vector<uint32_t> p_uv_list)
+: vertex_list_index(p_list_index) , uv_list(p_uv_list){
+}
+
+
+
+// --- RenderManager ---
 
 void RenderManager::_ready(){
     view_range = std::clamp(godot::SettingGetter::get_setting<int>("minecraft/render/view_range" , godot::Variant(view_range)) , 0 , 256);
@@ -47,17 +76,6 @@ void RenderManager::_ready(){
 godot::Ref<BaseMaterial3D> RenderManager::get_material(){
     return material;
 }
-void RenderManager::set_material(godot::Ref<BaseMaterial3D> new_material){
-    material = new_material;
-}
-
-void RenderManager::set_uv_list(std::vector<PackedVector2Array>* n){
-    uv_list = n;
-};
-
-void RenderManager::set_uv_table(std::unordered_map<std::string , int>* n){
-    uv_table = n;
-};
 
 void RenderManager::set_camera(godot::Camera3D* p_camera){
     camera = p_camera;
@@ -168,49 +186,72 @@ void RenderManager::_physics_process(double _delta){
 }
 
 void RenderManager::initialize(){
+    initialize_block_models();
+    initialize_block_data();
+}
+
+void RenderManager::register_block_model(BlockModel* model){
+    //TODO
+}
+
+void RenderManager::initialize_block_models(){
+    model_vertex_list.clear();
+    model_vertex_table.clear();
+
+    //完整方块
+    model_vertex_list.emplace_back(std::begin(CUBE_VEC_SET) , std::end(CUBE_VEC_SET));
+    model_vertex_table["full"] = 0;
+
+    
+}
+
+void RenderManager::initialize_block_data(){
     //处理资源
     auto RSM = ResManager::get_singleton();
     if(RSM == nullptr){return;}
-    material = RSM -> get_full_block_material();
-    uv_list = RSM -> get_full_block_uv_list();
-    uv_table = RSM -> get_full_block_uv_table();
+    material = RSM -> get_solid_block_material();
+    solid_uv_list = RSM -> get_solid_block_uv_list();
+    solid_uv_table = RSM -> get_solid_block_uv_table();
 
+    model_data.clear();
+    model_data.reserve(BlockManager::block_state_count + 1);
 
-    //清理数据
-    block_start_uv.clear();
-    block_start_uv.resize(BlockManager::block_state_count + 1);
-    block_start_uv[0] = -1;
-    block_uvs.clear();
+    //空方块
+    auto missing_id = (*solid_uv_table)["Missing"];
+    std::vector<uint32_t> uv_missing_list(6,missing_id);
 
-    int cur_index = 0;
     for(int i = 0 ; i < BlockManager::block_state_count ; ++i){
         BlockState* state = &(BlockManager::block_states[i]);
         if(state == nullptr){UtilityFunctions::print("[RDM]ERR INFO");continue;}
-        block_start_uv[i] = cur_index;
 
-        //固体方块(六个面)
         if(state -> solid_type == Block::FULL){
-
             BlockFace* face = state -> get_block_type() -> block -> get_block_face();
-            if(face == nullptr || face -> get_texture_ids_ptr() -> size() == 0){
-                block_uvs.push_back((*uv_table)["Miss"]);
+            BlockModelDescription description = state -> get_block_type() -> block -> get_model({state -> get_block_type() , state});
+            
+            //处理uv
+            auto texture_ids = face->get_texture_ids_ptr();
+            std::vector<uint32_t> uv_list(6);
+            if(texture_ids->size() == 0){
+                WARN("Block has no texture!")
+                uv_list = uv_missing_list;
             }else{
-                auto texture_ids = face -> get_texture_ids_ptr();
-                block_uvs.push_back((*uv_table)[ (*uv_table).count((*texture_ids)[0]) ? (*texture_ids)[0] : "Miss"]);
+                for(int i=0;i<6;i++){
+                    uv_list[i] = i < texture_ids->size() ? (solid_uv_table->count((*texture_ids)[i]) ? (*solid_uv_table)[(*texture_ids)[i]] : (*solid_uv_table)["Missing"]) : uv_list[0];
+                }
             }
-            for(int j = 0; j < 5 ; j++){
-                block_uvs.push_back(block_uvs[cur_index]);
-            }
-            cur_index+=6;
-        }else{
-            //TODO
+            
+
+            if(description.rotation == BlockModelDescription::MODEL_RORATE_NORMAL){
+                model_data.emplace_back(BlockModelData{model_vertex_table["full"] , std::move(uv_list)});
+            }//TODO:其他旋转
+        }else if(state -> solid_type == Block::AIR){
+            model_data.emplace_back(BlockModelData{model_vertex_table["full"] , uv_missing_list});
         }
+
     }
 
     TIME = Time::get_singleton();
     ENGINE = Engine::get_singleton();
-    CM = dynamic_cast<ChunkManager*>(ENGINE -> get_singleton("ChunkManager"));
-    if(CM == nullptr){WARN("CM not exists!");return;}
 
     is_loaded = true;
     call_deferred("set_physics_process" , true);
@@ -271,66 +312,19 @@ void RenderManager::render_section(ChunkRenderInfo& info , SectionConatiner* con
         BlockState* state = get_state_from_container(container , x , y , z);
 
         if(state->solid_type != Block::AIR){
-            Vector3 base_pos = Vector3(chunk_index.x * 16 + x , y + index*16 , chunk_index.y * 16 + z);
-            BlockState* next_state = get_state_from_container(container , x-1 , y , z);
-            if(next_state -> solid_type != Block::FULL){
-                vertex_vec.push_back(base_pos + CUBE_VEC[0]);
-                vertex_vec.push_back(base_pos + CUBE_VEC[2]);
-                vertex_vec.push_back(base_pos + CUBE_VEC[6]);
-                vertex_vec.push_back(base_pos + CUBE_VEC[6]);
-                vertex_vec.push_back(base_pos + CUBE_VEC[4]);
-                vertex_vec.push_back(base_pos + CUBE_VEC[0]);
-                uvs.append_array((*uv_list)[block_uvs[block_start_uv[state -> id] + 2]]);
-            }
-            next_state = get_state_from_container(container , x+1 , y , z);
-            if(next_state -> solid_type != Block::FULL){
-                vertex_vec.push_back(base_pos + CUBE_VEC[3]);
-                vertex_vec.push_back(base_pos + CUBE_VEC[1]);
-                vertex_vec.push_back(base_pos + CUBE_VEC[5]);
-                vertex_vec.push_back(base_pos + CUBE_VEC[5]);
-                vertex_vec.push_back(base_pos + CUBE_VEC[7]);
-                vertex_vec.push_back(base_pos + CUBE_VEC[3]);
-                uvs.append_array((*uv_list)[block_uvs[block_start_uv[state -> id] + 3]]);
-            }
-            next_state = get_state_from_container(container , x , y+1 , z);
-            if(next_state -> solid_type != Block::FULL){
-                vertex_vec.push_back(base_pos + CUBE_VEC[0]);
-                vertex_vec.push_back(base_pos + CUBE_VEC[1]);
-                vertex_vec.push_back(base_pos + CUBE_VEC[3]);
-                vertex_vec.push_back(base_pos + CUBE_VEC[3]);
-                vertex_vec.push_back(base_pos + CUBE_VEC[2]);
-                vertex_vec.push_back(base_pos + CUBE_VEC[0]);
-                uvs.append_array((*uv_list)[block_uvs[block_start_uv[state -> id]]]);
-            }
-            next_state = get_state_from_container(container , x , y-1 , z);
-            if(next_state -> solid_type != Block::FULL){
-                vertex_vec.push_back(base_pos + CUBE_VEC[5]);
-                vertex_vec.push_back(base_pos + CUBE_VEC[4]);
-                vertex_vec.push_back(base_pos + CUBE_VEC[6]);
-                vertex_vec.push_back(base_pos + CUBE_VEC[6]);
-                vertex_vec.push_back(base_pos + CUBE_VEC[7]);
-                vertex_vec.push_back(base_pos + CUBE_VEC[5]);
-                uvs.append_array((*uv_list)[block_uvs[block_start_uv[state -> id] + 1]]);
-            }
-            next_state = get_state_from_container(container , x , y , z-1);
-            if(next_state -> solid_type != Block::FULL){
-                vertex_vec.push_back(base_pos + CUBE_VEC[1]);
-                vertex_vec.push_back(base_pos + CUBE_VEC[0]);
-                vertex_vec.push_back(base_pos + CUBE_VEC[4]);
-                vertex_vec.push_back(base_pos + CUBE_VEC[4]);
-                vertex_vec.push_back(base_pos + CUBE_VEC[5]);
-                vertex_vec.push_back(base_pos + CUBE_VEC[1]);
-                uvs.append_array((*uv_list)[block_uvs[block_start_uv[state -> id] + 4]]);
-            }
-            next_state = get_state_from_container(container , x , y , z+1);
-            if(next_state -> solid_type != Block::FULL){
-                vertex_vec.push_back(base_pos + CUBE_VEC[2]);
-                vertex_vec.push_back(base_pos + CUBE_VEC[3]);
-                vertex_vec.push_back(base_pos + CUBE_VEC[7]);
-                vertex_vec.push_back(base_pos + CUBE_VEC[7]);
-                vertex_vec.push_back(base_pos + CUBE_VEC[6]);
-                vertex_vec.push_back(base_pos + CUBE_VEC[2]);
-                uvs.append_array((*uv_list)[block_uvs[block_start_uv[state -> id] + 5]]);
+            auto block_vertexs = model_vertex_list[model_data[state -> id].vertex_list_index];
+
+            Vector3 block_pos = Vector3(chunk_index.x * 16 + x , y + index*16 , chunk_index.y * 16 + z);
+            Vector3i base_pos = Vector3i(x,y,z);
+            for(int i=0;i<6;i++){
+                Vector3i next_pos = base_pos + FULL_BLOCK_OFFEST[i];
+                BlockState* next_state = get_state_from_container(container , next_pos.x , next_pos.y , next_pos.z);
+                if(next_state -> solid_type != Block::FULL){
+                    for(int j = i*6 ;j < (i+1)*6 ; j++){
+                        vertex_vec.emplace_back(block_pos + block_vertexs[j]);
+                    }
+                    uvs.append_array((*solid_uv_list)[model_data[state -> id].uv_list[i]]);
+                }
             }
         }
     }}}

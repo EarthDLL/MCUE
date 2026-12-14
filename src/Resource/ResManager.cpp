@@ -1,4 +1,5 @@
 #include "ResManager.h"
+#include "Level/Dimension/DimensionInfo.h"
 #include "godot_cpp/classes/base_material3d.hpp"
 #include "godot_cpp/classes/control.hpp"
 #include "godot_cpp/classes/engine.hpp"
@@ -15,6 +16,7 @@
 #include "godot_cpp/variant/rect2i.hpp"
 #include "godot_cpp/variant/vector2.hpp"
 #include "godot_cpp/variant/vector2i.hpp"
+#include <cstdint>
 #include <unordered_map>
 
 namespace minecraft{
@@ -63,7 +65,7 @@ ResManager* ResManager::get_singleton(){
 }
 
 void ResManager::load_resources(){
-    load_full_blocks();
+    load_solid_blocks_material();
     load_dimensions();
 }
 
@@ -83,7 +85,7 @@ void ResManager::load_dimensions(){
     }
 }
 
-void ResManager::load_full_blocks() {
+void ResManager::load_solid_blocks_material() {
     std::unordered_map<short , Vector2i> texture_endpoint_table;
     short endpoint_height = 0;
     short uv_index = 0;
@@ -124,7 +126,7 @@ void ResManager::load_full_blocks() {
         block_material_image->blit_rect(cur_block_tx , Rect2i(Vector2i() , cur_block_tx->get_size()) , texture_endpoint_table[height]);
         texture_endpoint_table[height].x += height;
 
-        full_block_uv_table[str(info -> get_texture_id())] = uv_index;
+        solid_block_uv_table[info -> get_texture_id().utf8().get_data()] = uv_index;
         PackedVector2Array uv_arr;
         uv_arr.append(Vector2(start_point / BLOCK_TEX_MATERIAL_SIZE));
         start_point.x += height;
@@ -135,27 +137,27 @@ void ResManager::load_full_blocks() {
         start_point.x -= height;
         uv_arr.append(Vector2(start_point / BLOCK_TEX_MATERIAL_SIZE));
         uv_arr.append(uv_arr[0]);
-        full_block_uv_list.push_back(uv_arr);
+        solid_block_uv_list.push_back(uv_arr);
         uv_index += 1;
     }
 
     //生成着色器
     godot::Ref<ImageTexture> img_texture = ImageTexture::create_from_image(block_material_image);
-    full_block_material = memnew(StandardMaterial3D);
-    full_block_material-> set_texture(StandardMaterial3D::TextureParam::TEXTURE_ALBEDO,img_texture);
-    full_block_material->set_texture_filter(godot::BaseMaterial3D::TEXTURE_FILTER_NEAREST);
+    solid_block_material = memnew(StandardMaterial3D);
+    solid_block_material-> set_texture(StandardMaterial3D::TextureParam::TEXTURE_ALBEDO,img_texture);
+    solid_block_material-> set_texture_filter(godot::BaseMaterial3D::TEXTURE_FILTER_NEAREST);
     
     is_loaded = true;
 }
 
-std::unordered_map<std::string , int>* ResManager::get_full_block_uv_table(){
-    return &full_block_uv_table;
+std::unordered_map<std::string , uint32_t>* ResManager::get_solid_block_uv_table(){
+    return &solid_block_uv_table;
 }
-std::vector<PackedVector2Array>* ResManager::get_full_block_uv_list(){
-    return &full_block_uv_list;
+std::vector<PackedVector2Array>* ResManager::get_solid_block_uv_list(){
+    return &solid_block_uv_list;
 }
-godot::Ref<godot::StandardMaterial3D> ResManager::get_full_block_material(){
-    return full_block_material;
+godot::Ref<godot::StandardMaterial3D> ResManager::get_solid_block_material(){
+    return solid_block_material;
 }
 
 

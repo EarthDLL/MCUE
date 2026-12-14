@@ -42,7 +42,7 @@ pointing/emulate_touch_from_mouse=true
 
 [minecraft]
 
-render/view_range=8
+render/view_range=12
 gui/capture_point=true
 gui/capture_point.editor=false
 overworld/environment="uid://d6rmrvxe0q1f"

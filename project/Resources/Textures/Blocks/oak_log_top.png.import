@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://ssdpvf05l85j"
+path="res://.godot/imported/oak_log_top.png-14bdf53b3576a716f87c0a54e0895abc.image"
+
+[deps]
+
+source_file="res://Resources/Textures/Blocks/oak_log_top.png"
+dest_files=["res://.godot/imported/oak_log_top.png-14bdf53b3576a716f87c0a54e0895abc.image"]
+
+[params]
+

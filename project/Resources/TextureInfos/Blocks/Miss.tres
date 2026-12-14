@@ -3,5 +3,5 @@
 [ext_resource type="Image" uid="uid://nvr7himddspn" path="res://Resources/Textures/missing_texture.png" id="1_fgqqm"]
 
 [resource]
-texture_id = "Miss"
+texture_id = "Missing"
 image = ExtResource("1_fgqqm")

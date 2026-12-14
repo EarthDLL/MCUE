@@ -31,15 +31,9 @@ ChunkManager::ChunkManager(godot::Ref<DimensionInfo> info) :empty_section(){
     }else{
         WARN("MapNoise Cannot be Loaded!")
     }
-
     
     base_line_height = info -> get_base_line();
     chunk_height = info -> get_height();
-
-    Engine* engine = Engine::get_singleton();
-    if(engine != nullptr){
-        engine -> register_singleton("ChunkManager",this);
-    }
 
     TIME = Time::get_singleton();
     ENGINE = Engine::get_singleton();
@@ -50,10 +44,6 @@ ChunkManager::ChunkManager(){
 }
 
 ChunkManager::~ChunkManager(){
-    Engine* engine = Engine::get_singleton();
-    if(engine != nullptr){
-        engine -> unregister_singleton("ChunkManager");
-    }
 }
 
 ChunkSection* ChunkManager::get_empty_section(){

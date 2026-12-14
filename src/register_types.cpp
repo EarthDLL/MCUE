@@ -11,6 +11,7 @@
 #include "Level/World.h"
 #include "Main/Client.h"
 #include "Blocks/BlockManager.h"
+#include "Render/RenderManager.h"
 #include "Resource/ResManager.h"
 #include "Blocks/Block.h"
 #include "GUI/Init.h"

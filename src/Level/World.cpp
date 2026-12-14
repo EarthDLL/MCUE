@@ -56,7 +56,7 @@ void World::load(){
     else{WARN("RSM was not founded!")}
 
     BlockManager* BM = BlockManager::get_singleton();
-    if(BM != nullptr){BM -> initialize_block_infos();}
+    if(BM != nullptr){BM -> initialize();}
     else{WARN("BM was not founded!")}
 
 

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <vector>
@@ -17,21 +18,37 @@ class BlockManager;
 class BPaletteBIG;
 class BPaletteGLOBAL;
 class RenderManager;
+class BlockPropertyWrapper;
 
 using string_vector = std::vector<std::string>;
-using property_vector = std::vector<std::unique_ptr<BlockProperty>>;
+using property_vector = std::vector<std::shared_ptr<BlockProperty>>;
 
 //------
 
 class BlockFace{
 	protected:
-		static void _bind_methods();
 		string_vector texture_ids;
 	public:
+		static void _bind_methods();
+		static BlockFace get_full_block_face(std::string north , std::string south , std::string west , std::string east , std::string up,std::string down);
 		string_vector* get_texture_ids_ptr();
 		BlockFace(string_vector ids);
 };
 
+
+struct BlockModelDescription{
+	public:
+		enum MODEL_RORATE_TYPE{
+			MODEL_RORATE_NORMAL,
+			MODEL_RORATE_DOWN,
+			MODEL_RORATE_WEST,
+			MODEL_RORATE_EAST,
+			MODEL_RORATE_NORTH,
+			MODEL_RORATE_SOUTH,
+		};
+		std::string model_name = "";
+		MODEL_RORATE_TYPE rotation = MODEL_RORATE_NORMAL;
+};
 
 class Block{
 	friend BlockType;
@@ -53,7 +70,7 @@ class Block{
 
 		//材质
 		BlockFace block_face;
-		string block_model;
+		string default_block_model = "";
 		SolidType solid_type = FULL;
 		
 	public:
@@ -63,8 +80,8 @@ class Block{
 		void set_num_id(uint16_t new_id);
 		uint16_t get_num_id();
 
-		void set_model_id(string new_model);
-		string get_model();
+		void set_default_model_id(string new_model);
+		string get_default_model();
 
 		void set_solid_type(SolidType type);
 		SolidType get_solid_type();
@@ -75,6 +92,8 @@ class Block{
 		void add_property(std::unique_ptr<BlockProperty>& property);
 
 		Block();
+
+		virtual BlockModelDescription get_model(BlockPropertyWrapper wrapper);
 };
 
 class BlockProperty{
@@ -86,6 +105,7 @@ class BlockProperty{
 		};
 		PropertyType type = INT;
 		string name = "";
+		uint16_t index = 0;
 		virtual bool is_value_valid(int value);
 		virtual uint16_t get_value_index(string value);
 		virtual uint16_t get_value_index(uint16_t value);
@@ -133,6 +153,7 @@ class BlockState{
 		BlockState* set_value(string name , bool value);//TODO
 		BlockState* set_value(string name , int value);
 		BlockState* set_value(string name , string value);
+		uint64_t get_value(uint16_t index);
 		BlockType* get_block_type();
 
 		BlockState();
@@ -142,14 +163,16 @@ class BlockType{
 	public:
 		uint16_t id = 0;
 		string idstr = "";
-		BlockState* default_state;
+		BlockState* default_state = nullptr;
 		std::shared_ptr<Block> block;
 		std::vector<uint32_t> state_multipliers;
-		std::vector<BlockState> states;
+		std::vector<BlockState*> states;
 		uint16_t state_count = 0;
-		property_vector* property_container;
+		property_vector* property_container = nullptr;
 		std::vector<string> property_ids;
 		BlockType(std::shared_ptr<Block> block , uint16_t goal_id);
+
+		std::shared_ptr<BlockProperty> get_property(std::string id);
 	};
 
 }

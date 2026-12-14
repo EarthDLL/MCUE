@@ -1,4 +1,5 @@
 #include "Block.h"
+#include "BlockPropertyWrapper.h"
 #include <cstdint>
 
 namespace minecraft{
@@ -10,6 +11,11 @@ string_vector* BlockFace::get_texture_ids_ptr(){
 }
 
 BlockFace::BlockFace(string_vector ids) : texture_ids(ids){}
+
+BlockFace BlockFace::get_full_block_face(std::string north , std::string south , std::string west , std::string east , std::string up,std::string down){
+	
+	return {{north , south , west ,east , up ,down}};
+}
 
 // --- Block ---
 
@@ -52,13 +58,15 @@ Block::SolidType Block::get_solid_type(){
 	return solid_type;
 }
 
-void Block::set_model_id(string new_model){
-	block_model = new_model;
+void Block::set_default_model_id(string new_model){
+	default_block_model = new_model;
 }
-string Block::get_model(){
-	return block_model;
+string Block::get_default_model(){
+	return default_block_model;
 }
-
+BlockModelDescription Block::get_model(BlockPropertyWrapper wrapper){
+	return {default_block_model , BlockModelDescription::MODEL_RORATE_NORMAL};
+}
 
 
 // --- BlockProperty ---
@@ -114,10 +122,17 @@ uint16_t EnumBlockProperty::get_multiplier(){
 
 // --- BlockType ---
 
-BlockType::BlockType(std::shared_ptr<Block> block , uint16_t goal_id) : id(goal_id){
-	idstr = block -> get_id();
+std::shared_ptr<BlockProperty> BlockType::get_property(std::string id){
+	for(int i=0;i<property_container->size();i++){
+		if(property_ids[i] == id){return (*property_container)[i];}
+	}
+
+	return nullptr;
+}
+
+BlockType::BlockType(std::shared_ptr<Block> p_block , uint16_t goal_id) : 
+id(goal_id) , idstr(p_block -> get_id()) , block(p_block){
 	property_container = &(block -> propertys);
-	this -> block = block;
 
 	uint16_t multiplier = 1;
 
@@ -125,6 +140,7 @@ BlockType::BlockType(std::shared_ptr<Block> block , uint16_t goal_id) : id(goal_
 		//处理属性
 		property_ids.reserve(property_container -> size());
 		for(auto& property : *property_container){
+			property->index = property_container -> size();
 			property_ids.push_back(property -> name);
 		}
 
@@ -145,6 +161,11 @@ BlockType* BlockState::get_block_type(){
 
 BlockState::BlockState(){
 	
+}
+
+uint64_t BlockState::get_value(uint16_t index){
+	if(index < values.size()){return values[index];}
+	return 0;
 }
 }
 

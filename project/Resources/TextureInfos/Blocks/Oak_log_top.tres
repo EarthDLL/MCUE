@@ -1,0 +1,7 @@
+[gd_resource type="TextureInfo" format=3 uid="uid://dkp8e5im1uhyk"]
+
+[ext_resource type="Image" uid="uid://ssdpvf05l85j" path="res://Resources/Textures/Blocks/oak_log_top.png" id="1_ohie0"]
+
+[resource]
+texture_id = "Oak_log_top"
+image = ExtResource("1_ohie0")

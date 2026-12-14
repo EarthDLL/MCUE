@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Level/Chunk/Chunk.h"
 #include "Level/Chunk/ChunkManager.h"
 #include "Level/Dimension/DimensionInfo.h"
 #include "Render/SectionContainer.h"
@@ -29,6 +28,8 @@ namespace minecraft{
 
 class RenderManager;
 class Client;
+struct BlockModelData;
+class BlockModel;
 
 using RMD = RenderManager;
 using Vector4i = godot::Vector4i;
@@ -62,15 +63,16 @@ protected:
 
     //从ResManager获取的指针
     godot::Ref<BaseMaterial3D> material = nullptr;
-    std::vector<PackedVector2Array>* uv_list;
-    std::unordered_map<std::string , int>* uv_table;
+    std::vector<PackedVector2Array>* solid_uv_list;
+    std::unordered_map<std::string , uint32_t>* solid_uv_table;
 
     //世界
     Client* client = nullptr;
 
     //本地数据
-    inline static std::vector<int> block_uvs;
-    inline static std::vector<int> block_start_uv;
+    inline static std::vector<std::vector<Vector3>> model_vertex_list;
+    inline static std::unordered_map<std::string,uint32_t> model_vertex_table;
+    inline static std::vector<BlockModelData> model_data;
 
     Camera3D* camera = nullptr;
     std::vector<Chunk*> render_pool;
@@ -87,7 +89,6 @@ protected:
     Vector2i render_from = Vector2i();
     Vector2i render_to = Vector2i();
 public:
-    //所有RenderManager共用一套数据即可
     static inline bool is_loaded = false;
 
     static void _bind_methods();
@@ -100,14 +101,20 @@ public:
     ~RenderManager();
     RenderManager();
 
-    void set_material(godot::Ref<BaseMaterial3D> new_material);
     godot::Ref<BaseMaterial3D> get_material();
-    void set_uv_list(std::vector<PackedVector2Array>* n);
-    void set_uv_table( std::unordered_map<std::string , int>* n);
     void set_client(Client* p_client);
     Client* get_client();
     void set_camera(godot::Camera3D* p_camera);
     void initialize();
+    void initialize_block_models();
+    void initialize_block_data();
+    void register_block_model(BlockModel* model);
 };
 
+    struct BlockModelData{
+        public:
+            uint32_t vertex_list_index = 0;
+            std::vector<uint32_t> uv_list;
+            BlockModelData(uint32_t p_list_index , std::vector<uint32_t> p_uv_list);
+    };
 }
