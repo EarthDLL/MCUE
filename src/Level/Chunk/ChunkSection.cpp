@@ -66,7 +66,7 @@ void ChunkSection::upgrade(){
             uint32_t new_id = new_palette->get_id(palette->get_block_state(0));
             for(auto it = new_blocks.begin() ; it != new_blocks.end();){
                 for(int i = 0 ; i< each_32_count ; i++){
-                    *it &= ((new_id) << (each_length * i)) ;
+                    *it |= ((new_id) << (each_length * i)) ;
                 }
                 ++it;
             }
@@ -89,7 +89,7 @@ void ChunkSection::upgrade(){
             uint16_t new_size = new_blocks.size();
             for(uint16_t uint_index = 0;uint_index<new_size;++uint_index){
                 for(int i = 0 ; i < new_32_count;++i){
-                    new_blocks[uint_index] &= ((new_palette -> get_id(get_block_state(uint_index * each_32_count + i))) << (32 / each_32_count * i));
+                    new_blocks[uint_index] |= ((new_palette -> get_id(get_block_state(uint_index * new_32_count + i))) << (32 / new_32_count * i));
                 }
             }
 

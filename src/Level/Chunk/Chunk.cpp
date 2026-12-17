@@ -27,6 +27,7 @@ void Chunk::init(Vector2i new_index , godot::Ref<godot::Noise> noise){
 		for(int z = 0 ; z < 16 ; z ++){
 			int height = 64 + noise -> get_noise_2d(chunk_index.x * 16 + x, chunk_index.y * 16 + z) * 20;
 			for(int y = 0 ; y < height-1 ; y ++){
+				auto st = BlockManager::get_block_state("minecraft:dirt");
 				set_block_state(x,y,z,BlockManager::get_block_state("minecraft:dirt"));
 			}
 			set_block_state(x,0,z,BlockManager::get_block_state("minecraft:stone"));

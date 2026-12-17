@@ -82,8 +82,10 @@ void BlockManager::add_block(std::shared_ptr<Block> block){
 	blocks.push_back(block);
 	blocks.back()->set_num_id(block_type_count);
 	block_types.emplace_back(BlockType{block , block_type_count});
+	
 
 	auto& block_type = block_types.back();
+	block_type_table[block_type.idstr] = &block_type;
 	if(block_type.state_count > 1){
 		for(uint16_t index = 0;index < block_type.state_count;++index){
 			auto multiplier = index;

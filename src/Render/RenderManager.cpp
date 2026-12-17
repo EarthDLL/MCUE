@@ -56,7 +56,7 @@ static const Vector3 CUBE_VEC_SET[36] = {
     Vector3(1,0,0), Vector3(0,0,0), Vector3(0,0,1), Vector3(0,0,1), Vector3(1,0,1), Vector3(1,0,0),
 };
 static const Vector3 FULL_BLOCK_OFFEST[6]{
-    Vector3i(0,0,-1) , Vector3(0,0,1) , Vector3(-1,0,0), Vector3(1,0,0) , Vector3(0,1,0) , Vector3(-1,0,0)
+    Vector3i(0,0,-1) , Vector3(0,0,1) , Vector3(-1,0,0), Vector3(1,0,0) , Vector3(0,1,0) , Vector3(0,-1,0)
 };
 
 // --- BlockModelData ---
