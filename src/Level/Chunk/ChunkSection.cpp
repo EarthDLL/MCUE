@@ -33,19 +33,36 @@ void ChunkSection::set_block_state(BlockState* state , uint8_t x , uint8_t y , u
     set_block_state(state , get_index(x,y,z));
 }
 
+bool ChunkSection::is_solid( uint8_t x , uint8_t y , uint8_t z ){
+    auto id = palette->get_block_state_id(get_block_inner_id(get_index(x,y,z)));
+    return (BlockManager::solid_mask[id >> 6] & (1ULL << id % 64)) != 0;
+}
+
 void ChunkSection::set_block_state_directly(std::vector<uint32_t>& vec ,  uint32_t state_id , uint16_t index){
     uint8_t offest = (index % each_32_count * (each_length));
     vec[index / each_32_count] &= ~(((uint64_t(1u) << each_length) -1) << offest);
     vec[index / each_32_count] |= (state_id << offest);
 }
 
+uint32_t ChunkSection::get_block_inner_id(uint16_t index){
+    return blocks[index / each_32_count] << each_length*(each_32_count - index % each_32_count - 1) >> each_length *(each_32_count-1);
+}
+
 BlockState* ChunkSection::get_block_state(uint16_t index){
-    uint32_t state_id = blocks[index / each_32_count] << each_length*(each_32_count - index % each_32_count - 1) >> each_length *(each_32_count-1);
+    uint32_t state_id = get_block_inner_id(index);
     return palette->get_block_state(state_id);
 }
 
 BlockState* ChunkSection::get_block_state( uint8_t x , uint8_t y , uint8_t z ){
     return get_block_state(get_index(x,y,z));
+}
+
+uint32_t ChunkSection::get_block_state_id(uint16_t index){
+    return palette->get_block_state_id(get_block_inner_id(index));
+}
+
+uint32_t ChunkSection::get_block_state_id( uint8_t x , uint8_t y , uint8_t z ){
+    return get_block_state_id(get_index(x,y,z));
 }
 
 uint16_t ChunkSection::get_index(uint8_t x , uint8_t y , uint8_t z){
@@ -133,54 +150,66 @@ BlockState* BPalette::get_block_state(uint32_t id){
 uint32_t BPalette::get_id(BlockState* state){
     return -1;
 }
+uint32_t BPalette::get_block_state_id(uint32_t id){
+    return 0;
+}
 BPalette::BPalette(){}
 
 BPaletteMIN::BPaletteMIN(BlockState* default_state){
-    state = default_state;
+    if(default_state == nullptr){return;}
+    state_index = default_state -> id;
 }
 BlockState* BPaletteMIN::get_block_state(uint32_t id){
-    return state;
+    return &BlockManager::block_states[get_block_state_id(id)];
 }
 uint32_t BPaletteMIN::get_id(BlockState* state){
-    return (this -> state == state) ? 0 : -1;
+    return (state -> id == state_index) ? 0 : -1;
+}
+uint32_t BPaletteMIN::get_block_state_id(uint32_t id){
+    return state_index;
 }
 
 BPaletteSMALL::BPaletteSMALL(BlockState* default_state){
-    states[0] = default_state;
+    state_indexs[0] = default_state -> id + 1;
     used_count = 1;
 }
 BlockState* BPaletteSMALL::get_block_state(uint32_t id){
     if(uint8_t(id) < 16){
-        return states[uint8_t(id)];
+        return &BlockManager::block_states[get_block_state_id(id)];
     }
     return nullptr;
 }
 uint32_t BPaletteSMALL::get_id(BlockState* state){
+    auto id  = state -> id + 1;
     for(uint8_t i = 0; i<16;i++){
-        if(state == states[i])return i;
+        if(id == state_indexs[i])return i;
     }
     if(used_count < 16){
-        states[used_count] = state;
+        state_indexs[used_count] = id;
         return used_count ++;
     }
     return -1;
 }
+uint32_t BPaletteSMALL::get_block_state_id(uint32_t id){
+    return state_indexs[id] -1;
+}
 
 BPaletteBIG::BPaletteBIG(BlockState* default_state){
-    states[0] = default_state;
+    state_indexs[0] = default_state -> id + 1;
     used_count = 1;
 }
 BlockState* BPaletteBIG::get_block_state(uint32_t id){
-    return states[uint8_t(id)];
+    return &BlockManager::block_states[get_block_state_id(id)];
 }
 uint32_t BPaletteBIG::get_id(BlockState* state){
+    auto state_id = state -> id + 1;
     uint16_t index = ((state -> id) & 31) * 16;
     while(true){
-        if(states[index] == state){return index;}
-        else if(states[index] == nullptr){
+        if(state_indexs[index] == state_id){return index;}
+        else if(state_indexs[index] == 0){
             if(used_count == 256){return false;}
             else{
-                states[index] = state;
+                state_indexs[index] = state_id;
                 return used_count++;
             }
         }
@@ -188,16 +217,22 @@ uint32_t BPaletteBIG::get_id(BlockState* state){
     }
     return -1;
 }
+uint32_t BPaletteBIG::get_block_state_id(uint32_t id){
+    return state_indexs[id] - 1;
+}
 
 
 BPaletteGLOBAL::BPaletteGLOBAL(BlockState* default_state){
-    default_value = default_state;
+    default_value = default_state -> id;
 }
 BlockState* BPaletteGLOBAL::get_block_state(uint32_t id){
     return this -> manager -> get_block_state(id);
 }
 uint32_t BPaletteGLOBAL::get_id(BlockState* state){
     return state -> id;
+}
+uint32_t BPaletteGLOBAL::get_block_state_id(uint32_t id){
+    return id;
 }
 
 }

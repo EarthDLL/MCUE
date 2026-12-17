@@ -37,6 +37,7 @@ BlockManager* BlockManager::get_singleton(){
 
 void BlockManager::initialize(){
 	initialize_block_infos();
+	initialize_block_mask();
 }
 
 
@@ -55,6 +56,16 @@ void BlockManager::initialize_block_infos(){
     
 	is_loaded = true;
 	BPalette::manager = this;
+}
+
+void BlockManager::initialize_block_mask(){
+	solid_mask.resize((BlockManager::block_state_count >> 6) + 1);
+	for(auto& state : block_states){
+		if(state.solid_type == Block::FULL){
+            auto id = state.id;
+            solid_mask[id>>6] |= (1ull << (id%64));
+		}
+	}
 }
 
 BlockType* BlockManager::get_block_type(string id){

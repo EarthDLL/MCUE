@@ -31,6 +31,7 @@ class Chunk  {
 
 		void init(Vector2i new_index , godot::Ref<godot::Noise> noise);
 
+		ChunkSection& get_section(uint8_t index);
 		BlockState* get_block_state(uint8_t x , uint16_t y , uint8_t z);
 		void set_block_state(uint8_t x , uint16_t y , uint8_t z , BlockState* state);
 

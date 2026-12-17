@@ -46,6 +46,7 @@ render/view_range=8
 gui/capture_point=true
 gui/capture_point.editor=false
 overworld/environment="uid://d6rmrvxe0q1f"
+control/base_speed=Vector3(0.5, 0.25, 0.5)
 
 [physics]
 

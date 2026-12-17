@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Level/Chunk/Chunk.h"
 #include "Level/Chunk/ChunkManager.h"
 #include "Level/Dimension/DimensionInfo.h"
 #include "Render/SectionContainer.h"
@@ -66,7 +67,7 @@ protected:
     std::vector<PackedVector2Array>* solid_uv_list;
     std::unordered_map<std::string , uint32_t>* solid_uv_table;
 
-    //世界
+    //世界数据
     Client* client = nullptr;
 
     //本地数据
@@ -96,7 +97,7 @@ public:
     void _physics_process(double _delta) override;
     void launch_render();
     void render_chunk(Chunk* chunk , ChunkRenderInfo& info );
-    void render_section(ChunkRenderInfo& info , SectionConatiner* container , int index);
+    void render_section(ChunkRenderInfo& info , uint32_t id_grid[][18][18] ,Vector3i index);
     void init_by_dimension(godot::Ref<DimensionInfo> dimension_info);
     ~RenderManager();
     RenderManager();

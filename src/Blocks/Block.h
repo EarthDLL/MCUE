@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Level/Chunk/ChunkSection.h"
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -141,6 +142,9 @@ class BlockState{
 	friend BlockManager;
 	friend BPaletteGLOBAL;
 	friend BPaletteBIG;
+	friend BPalette;
+	friend BPaletteMIN;
+	friend BPaletteSMALL;
 	friend RenderManager;
 	protected:
 		uint32_t id = 0;

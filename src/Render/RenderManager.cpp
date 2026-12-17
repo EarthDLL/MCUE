@@ -156,7 +156,6 @@ void RenderManager::_physics_process(double _delta){
                 ++it;
             }
         }
-        UtilityFunctions::print("Render Count" , render_infos.size());
 
         //渲染
         for(int x = render_from.x; x <= render_to.x;x++){
@@ -215,6 +214,7 @@ void RenderManager::initialize_block_data(){
 
     model_data.clear();
     model_data.reserve(BlockManager::block_state_count + 1);
+    
 
     //空方块
     auto missing_id = (*solid_uv_table)["Missing"];
@@ -224,11 +224,12 @@ void RenderManager::initialize_block_data(){
         BlockState* state = &(BlockManager::block_states[i]);
         if(state == nullptr){UtilityFunctions::print("[RDM]ERR INFO");continue;}
 
+        //处理uv
         if(state -> solid_type == Block::FULL){
+
             BlockFace* face = state -> get_block_type() -> block -> get_block_face();
             BlockModelDescription description = state -> get_block_type() -> block -> get_model({state -> get_block_type() , state});
             
-            //处理uv
             auto texture_ids = face->get_texture_ids_ptr();
             std::vector<uint32_t> uv_list(6);
             if(texture_ids->size() == 0){
@@ -255,13 +256,6 @@ void RenderManager::initialize_block_data(){
 
     is_loaded = true;
     call_deferred("set_physics_process" , true);
-}
-
-BlockState* get_state_from_container(SectionConatiner* container , int x ,int y ,int z){
-    x += 16;
-    y += 16;
-    z += 16;
-    return container -> container[y/16][x/16][z/16] -> get_block_state(x%16,y%16,z%16);
 }
 
 void RenderManager::render_chunk(Chunk* chunk , ChunkRenderInfo& info ){
@@ -293,7 +287,7 @@ void RenderManager::render_chunk(Chunk* chunk , ChunkRenderInfo& info ){
     }
 }
 
-void RenderManager::render_section(ChunkRenderInfo& info , SectionConatiner* container , int index){
+void RenderManager::render_section(ChunkRenderInfo& info , uint32_t id_grid[][18][18] , Vector3i index){
     Array surface_array = Array();
     surface_array.resize(Mesh::ARRAY_MAX);
 
@@ -303,27 +297,27 @@ void RenderManager::render_section(ChunkRenderInfo& info , SectionConatiner* con
     
     vertex_vec.reserve(65535);
 
-    Vector2i chunk_index = container -> chunk_index;
-
     int face_count = 0;
+    auto& solid_mask = BlockManager::solid_mask;
+    for(short x = 0; x < 16 ; x++){
     for(short y = 0; y < 16 ; y++){
     for(short z = 0; z < 16 ; z++){
-    for(short x = 0; x < 16 ; x++){
-        BlockState* state = get_state_from_container(container , x , y , z);
+        auto id = id_grid[x+1][y+1][z+1];
+        if((solid_mask[id >> 6] & (1ULL << id % 64)) != 0){
+            const auto& block_vertexs = model_vertex_list[model_data[id].vertex_list_index];
 
-        if(state->solid_type != Block::AIR){
-            auto block_vertexs = model_vertex_list[model_data[state -> id].vertex_list_index];
-
-            Vector3 block_pos = Vector3(chunk_index.x * 16 + x , y + index*16 , chunk_index.y * 16 + z);
+            Vector3 block_pos = Vector3(index.x * 16 + x , index.y*16 + y , index.z * 16 + z);
             Vector3i base_pos = Vector3i(x,y,z);
+
             for(int i=0;i<6;i++){
                 Vector3i next_pos = base_pos + FULL_BLOCK_OFFEST[i];
-                BlockState* next_state = get_state_from_container(container , next_pos.x , next_pos.y , next_pos.z);
-                if(next_state -> solid_type != Block::FULL){
+                
+                auto next_id = id_grid[next_pos.x+1][next_pos.y+1][next_pos.z+1];
+                if((solid_mask[next_id >> 6] & (1ULL << next_id % 64)) == 0){
                     for(int j = i*6 ;j < (i+1)*6 ; j++){
                         vertex_vec.emplace_back(block_pos + block_vertexs[j]);
                     }
-                    uvs.append_array((*solid_uv_list)[model_data[state -> id].uv_list[i]]);
+                    uvs.append_array((*solid_uv_list)[model_data[id].uv_list[i]]);
                 }
             }
         }
@@ -334,11 +328,12 @@ void RenderManager::render_section(ChunkRenderInfo& info , SectionConatiner* con
 
     surface_array[Mesh::ARRAY_VERTEX] = vertexs;
     surface_array[Mesh::ARRAY_TEX_UV] = uvs;
-    info.mesh_data[index] = surface_array;
+    info.mesh_data[index.y] = surface_array;
 }
 
 void RenderManager::launch_render(){
     UtilityFunctions::print("start rendering...\n" , TIME -> get_ticks_msec());
+    UtilityFunctions::print("RenderPool Count" , render_pool.size());
     for( auto chunk : render_pool ){
         //处理信息
         auto& render_info = render_infos[chunk -> chunk_index];
@@ -359,25 +354,45 @@ void RenderManager::launch_render(){
         if(edge_chunks[3] != nullptr){render_info.is_edge_rendered |= (1 << 3);}
 
         //构建Section
+        uint32_t id_grid[18][18][18] = {};
         for(int i = 0;i < chunk->section_count;i++){
-            SectionConatiner container{};
-            container.chunk_index = chunk -> chunk_index;
-            container.container[1][1][1] = &(chunk -> sections[i]);
-            container.container[0][1][1] = (i > 0) ? &(chunk -> sections[i-1]) : CM -> get_empty_section();
-            container.container[2][1][1] = (i < chunk->section_count-1) ? &(chunk -> sections[i+1]) : CM -> get_empty_section();
-            if(edge_chunks[0] != nullptr){
-                container.container[1][0][1] = &(edge_chunks[0] -> sections[i]);
-            }else{container.container[1][0][1] = CM -> get_empty_section();}
-            if(edge_chunks[1] != nullptr){
-                container.container[1][2][1] = &(edge_chunks[1] -> sections[i]);
-            }else{container.container[1][2][1] = CM -> get_empty_section();}
-            if(edge_chunks[2] != nullptr){
-                container.container[1][1][0] = &(edge_chunks[2] -> sections[i]);
-            }else{container.container[1][1][0] = CM -> get_empty_section();}
-            if(edge_chunks[3] != nullptr){
-                container.container[1][1][2] = &(edge_chunks[3] -> sections[i]);
-            }else{container.container[1][1][2] = CM -> get_empty_section();}
-            render_section(render_info , &container, i);
+            ChunkSection* container[3][3][3] = {};
+            auto chunk_index = chunk -> chunk_index;
+
+
+            auto section =  &(chunk -> sections[i]);
+            //Center
+            for(short x = 0; x < 16 ; x++){
+            for(short y = 0; y < 16 ; y++){
+            for(short z = 0; z < 16 ; z++){
+                id_grid[x+1][y+1][z+1] =  section -> get_block_state_id(x,y,z);
+            }}}
+            //UP/DOWN
+            section = (i > 0) ? &(chunk -> get_section(i-1)) : CM -> get_empty_section();
+            auto section2 =  (i < chunk->section_count-1) ? &(chunk -> get_section(i+1)) : CM -> get_empty_section();
+            for(short x = 0; x < 16 ; x++){
+            for(short z = 0; z < 16 ; z++){
+                id_grid[x+1][0][z+1] =  section -> get_block_state_id(x,15,z);
+                id_grid[x+1][17][z+1] = section2 -> get_block_state_id(x,0,z);
+            }}
+            //WEST/EAST
+            section = (edge_chunks[0] != nullptr) ? &(edge_chunks[0] -> get_section(i)) : CM -> get_empty_section();
+            section2 = (edge_chunks[1] != nullptr) ? &(edge_chunks[1] -> get_section(i)) : CM -> get_empty_section();
+            for(short y = 0; y < 16 ; y++){
+            for(short z = 0; z < 16 ; z++){
+                id_grid[0][y+1][z+1] =  section -> get_block_state_id(15,y,z);
+                id_grid[17][y+1][z+1] = section2 -> get_block_state_id(0,y,z);
+            }}
+            //NORTH/SOUTH
+            section = (edge_chunks[2] != nullptr) ? &(edge_chunks[2] -> get_section(i)) : CM -> get_empty_section();
+            section2 = (edge_chunks[3] != nullptr) ? &(edge_chunks[3] -> get_section(i)) : CM -> get_empty_section();
+            for(short x = 0; x < 16 ; x++){
+            for(short y = 0; y < 16 ; y++){
+                id_grid[x+1][y+1][0] =  section -> get_block_state_id(x,y,15);
+                id_grid[x+1][y+1][17] = section2 -> get_block_state_id(x,y,0);
+            }}
+
+            render_section(render_info , id_grid, Vector3i(chunk -> chunk_index.x , i , chunk -> chunk_index.y));
         }
 
         //构建区块
@@ -392,7 +407,7 @@ void RenderManager::launch_render(){
         }
     }
 
-    UtilityFunctions::print("Finish rendering...\n" , TIME -> get_ticks_msec());
+    UtilityFunctions::print("Finish rendering...\n\n" , TIME -> get_ticks_msec());
 }
 
 void RenderManager::_bind_methods(){}

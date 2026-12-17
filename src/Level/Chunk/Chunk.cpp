@@ -21,6 +21,10 @@ Chunk::~Chunk(){
 
 }
 
+ChunkSection& Chunk::get_section(uint8_t index){
+	return sections[index];
+}
+
 void Chunk::init(Vector2i new_index , godot::Ref<godot::Noise> noise){
 	chunk_index = new_index;
 	for(int x = 0 ; x < 16 ; x ++){

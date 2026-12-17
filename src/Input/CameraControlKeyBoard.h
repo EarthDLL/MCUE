@@ -12,6 +12,7 @@ namespace minecraft{
             godot::Vector2 total_rotation = godot::Vector2();
         public:
             static void _bind_methods();
+            CameraControlKeyBoard();
             ~CameraControlKeyBoard() = default ;
             Vector3 get_move_vector(Basis basis) override;
             Vector3 get_rotation_vector() override;

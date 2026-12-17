@@ -8,6 +8,10 @@
 
 using namespace minecraft;
 
+CameraControlKeyBoard::CameraControlKeyBoard(){
+    get_base_speed();
+}
+
 void CameraControlKeyBoard::_bind_methods(){
 
 }
@@ -39,5 +43,5 @@ Vector3 CameraControlKeyBoard::get_move_vector(Basis basis){
 
     Vector3 vec = basis.xform(Vector3(direction.x , 0 , direction.y));
     vec.y = INPUT -> is_key_pressed(godot::KEY_SPACE) - INPUT -> is_key_pressed(godot::KEY_SHIFT);
-    return vec.normalized();
+    return vec.normalized() * base_speed;
 }

@@ -12,11 +12,12 @@ namespace minecraft {
     class CameraControl : public godot::Node{
         GDCLASS(CameraControl , godot::Node)
         protected:
-            
+            godot::Vector3 base_speed = Vector3(1,1,1);
 
         public:
             CameraControl();
             virtual ~CameraControl();
+            virtual void get_base_speed();
             virtual Vector3 get_move_vector(Basis basis);
             virtual Vector3 get_rotation_vector();
             static void _bind_methods();

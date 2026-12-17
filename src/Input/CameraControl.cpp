@@ -1,4 +1,5 @@
 #include "CameraControl.h"
+#include "Tool/SettingGetter.h"
 
 using namespace minecraft;
 
@@ -21,4 +22,8 @@ Vector3 CameraControl::get_rotation_vector(){
 
 void CameraControl::_bind_methods(){
 
+}
+
+void CameraControl::get_base_speed(){
+    base_speed = godot::SettingGetter::get_setting<Vector3>("minecraft/control/base_speed" , base_speed);
 }
