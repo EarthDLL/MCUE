@@ -17,6 +17,7 @@
 #include <cstdint>
 #include <unordered_map>
 #include <vector>
+#include <string>
 
 namespace minecraft{
 

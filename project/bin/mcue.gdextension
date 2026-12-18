@@ -25,15 +25,15 @@ windows.x86_64.double.debug = "./windows/libmcue.windows.template_debug.x86_64.d
 windows.x86_64.single.release = "./windows/libmcue.windows.template_release.x86_64.dll"
 windows.x86_64.double.release = "./windows/libmcue.windows.template_release.x86_64.double.dll"
 
-linux.x86_64.single.debug = "./linux/libmcue.linux.template_debug.x86_64.so"
-linux.x86_64.double.debug = "./linux/libmcue.linux.template_debug.x86_64.double.so"
-linux.x86_64.single.release = "./linux/libmcue.linux.template_release.x86_64.so"
-linux.x86_64.double.release = "./linux/libmcue.linux.template_release.x86_64.double.so"
+linux.x86_64.single.debug = "./linux/liblibmcue.linux.template_debug.x86_64.so"
+linux.x86_64.double.debug = "./linux/liblibmcue.linux.template_debug.x86_64.double.so"
+linux.x86_64.single.release = "./linux/liblibmcue.linux.template_release.x86_64.so"
+linux.x86_64.double.release = "./linux/liblibmcue.linux.template_release.x86_64.double.so"
 
-linux.arm64.single.debug = "./linux/libmcue.linux.template_debug.arm64.so"
-linux.arm64.double.debug = "./linux/libmcue.linux.template_debug.arm64.double.so"
-linux.arm64.single.release = "./linux/libmcue.linux.template_release.arm64.so"
-linux.arm64.double.release = "./linux/libmcue.linux.template_release.arm64.double.so"
+linux.arm64.single.debug = "./linux/liblibmcue.linux.template_debug.arm64.so"
+linux.arm64.double.debug = "./linux/liblibmcue.linux.template_debug.arm64.double.so"
+linux.arm64.single.release = "./linux/liblibmcue.linux.template_release.arm64.so"
+linux.arm64.double.release = "./linux/liblibmcue.linux.template_release.arm64.double.so"
 
 linux.rv64.single.debug = "./linux/libmcue.linux.template_debug.rv64.so"
 linux.rv64.double.debug = "./linux/libmcue.linux.template_debug.rv64.double.so"

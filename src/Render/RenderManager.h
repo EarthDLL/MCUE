@@ -10,6 +10,7 @@
 #include "godot_cpp/classes/mesh_instance3d.hpp"
 #include "godot_cpp/classes/node3d.hpp"
 #include "godot_cpp/classes/thread.hpp"
+#include "godot_cpp/classes/worker_thread_pool.hpp"
 #include "godot_cpp/classes/wrapped.hpp"
 #include "godot_cpp/variant/array.hpp"
 #include "godot_cpp/variant/packed_vector2_array.hpp"
@@ -18,6 +19,7 @@
 #include "godot_cpp/variant/vector3.hpp"
 #include "godot_cpp/variant/vector4.hpp"
 #include "godot_cpp/variant/vector4i.hpp"
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -76,11 +78,6 @@ protected:
     inline static std::unordered_map<std::string,uint32_t> model_vertex_table;
     inline static std::vector<BlockModelData> model_data;
 
-    //渲染数据
-    PackedVector3Array vertexs = PackedVector3Array();
-    PackedVector2Array uvs = PackedVector2Array();
-    std::vector<Vector3> vertex_vec;
-    std::vector<Vector2> uv_vec;
 
     Camera3D* camera = nullptr;
     std::vector<Chunk*> render_pool;
@@ -88,22 +85,28 @@ protected:
     godot::Ref<Thread> render_thread;
 
     Time* TIME = nullptr;
+    uint64_t start_time = 0;
     Engine* ENGINE = nullptr;
     ChunkManager* CM = nullptr;
+    godot::WorkerThreadPool* worker = nullptr;
 
     short view_range = 8;
 
     //临时数据
     Vector2i render_from = Vector2i();
     Vector2i render_to = Vector2i();
+    int render_work_id = -1;
+
+    //状态
+    std::atomic<bool> is_rendering = false;
 public:
     static inline bool is_loaded = false;
-
     static void _bind_methods();
+    
     void _ready() override;
     void _physics_process(double _delta) override;
     void launch_render();
-    void render_chunk(Chunk* chunk , ChunkRenderInfo& info );
+    void render_chunk(int chunk_index_in_pool);
     void render_section(ChunkRenderInfo& info , uint32_t id_grid[][18][18] ,Vector3i index);
     void init_by_dimension(godot::Ref<DimensionInfo> dimension_info);
     ~RenderManager();

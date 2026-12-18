@@ -17,6 +17,7 @@
 #include "godot_cpp/classes/mesh_instance3d.hpp"
 #include "godot_cpp/classes/node3d.hpp"
 #include "godot_cpp/classes/thread.hpp"
+#include "godot_cpp/classes/worker_thread_pool.hpp"
 #include "godot_cpp/classes/world_environment.hpp"
 #include "godot_cpp/core/memory.hpp"
 #include "godot_cpp/variant/array.hpp"
@@ -87,6 +88,7 @@ void RenderManager::set_camera(godot::Camera3D* p_camera){
 RenderManager::RenderManager(){
     //初始化
     render_pool.reserve(512);
+    worker = godot::WorkerThreadPool::get_singleton();
 }
 
 RenderManager::~RenderManager(){
@@ -123,6 +125,7 @@ void RenderManager::init_by_dimension(godot::Ref<DimensionInfo> dimension_info){
 
 
 void RenderManager::_physics_process(double _delta){
+    //初始化
     if(!is_loaded){
         if(ResManager::is_loaded && BlockManager::is_loaded){
             set_physics_process(false);
@@ -131,16 +134,29 @@ void RenderManager::_physics_process(double _delta){
         }
         return;
     }
-    if(CM == nullptr){return;}
     
-    if(ENGINE -> get_physics_frames() % 20 != 0){return;}
-    if(render_thread.is_valid()){
-        if(!render_thread->is_alive()){
-            render_thread->wait_to_finish();
-            render_thread = nullptr;
+    //启动条件
+    if(CM == nullptr){return;}
+    if(ENGINE -> get_physics_frames() % 2 != 0){return;}
+
+
+    if(is_rendering){
+        if(worker -> is_group_task_completed(render_work_id)){
+            worker -> wait_for_group_task_completion(render_work_id);
+            //解除区块锁
+            for(int x = render_from.x -1 ; x <= render_to.x +1;x++){
+                for(int y = render_from.y -1  ; y <= render_to.y + 1;y++){
+                    auto index = Vector2i(x,y);
+                    CM -> unpin_chunk(index , LOCK_SYMBOL);
+                }
+            }
+            is_rendering = false;
+            Debugger::get_singliton() -> print("Finish Rendering!Use " + godot::String::num_int64(TIME -> get_ticks_msec() - start_time) + "ms\n\n");
         }
     }
-    if(camera != nullptr && render_thread.is_null()){
+    
+    
+    if(!is_rendering && camera != nullptr){
         render_pool.clear();
 
         Vector3 pos = camera -> get_position();
@@ -181,8 +197,7 @@ void RenderManager::_physics_process(double _delta){
                 }
             }
         }
-        render_thread = memnew(Thread);
-        render_thread->start(callable_mp(this,&RenderManager::launch_render));
+        launch_render();
     }
 }
 
@@ -260,9 +275,75 @@ void RenderManager::initialize_block_data(){
     call_deferred("set_physics_process" , true);
 }
 
-void RenderManager::render_chunk(Chunk* chunk , ChunkRenderInfo& info ){
+void RenderManager::render_chunk(int chunk_index_in_pool){
+    Chunk* chunk = render_pool[chunk_index_in_pool];
+    auto& info = render_infos[chunk -> chunk_index];
+
+    //渲染Sections
+    //处理信息
+    auto& render_info = render_infos[chunk -> chunk_index];
+    render_info.mesh_data.resize(chunk -> section_count);
+    render_info.is_edge_rendered = 0;
+
+    //获取临近区块
+    Chunk* edge_chunks[4];
+    edge_chunks[0] = CM -> get_pin_chunk_ptr(chunk -> chunk_index - Vector2i(1,0) , LOCK_SYMBOL);
+    edge_chunks[1] = CM -> get_pin_chunk_ptr(chunk -> chunk_index + Vector2i(1,0) , LOCK_SYMBOL);
+    edge_chunks[2] = CM -> get_pin_chunk_ptr(chunk -> chunk_index - Vector2i(0,1) , LOCK_SYMBOL);
+    edge_chunks[3] = CM -> get_pin_chunk_ptr(chunk -> chunk_index + Vector2i(0,1) , LOCK_SYMBOL);
+
+    //调制边缘信息
+    if(edge_chunks[0] != nullptr){render_info.is_edge_rendered |= (1 << 0);}
+    if(edge_chunks[1] != nullptr){render_info.is_edge_rendered |= (1 << 1);}
+    if(edge_chunks[2] != nullptr){render_info.is_edge_rendered |= (1 << 2);}
+    if(edge_chunks[3] != nullptr){render_info.is_edge_rendered |= (1 << 3);}
+
+    //构建Section
+    uint32_t id_grid[18][18][18] = {};
+    for(int i = 0;i < chunk->section_count;i++){
+        ChunkSection* container[3][3][3] = {};
+        auto chunk_index = chunk -> chunk_index;
+
+
+        auto section =  &(chunk -> sections[i]);
+        //Center
+        for(short x = 0; x < 16 ; x++){
+        for(short y = 0; y < 16 ; y++){
+        for(short z = 0; z < 16 ; z++){
+            id_grid[x+1][y+1][z+1] =  section -> get_block_state_id(x,y,z);
+        }}}
+        //UP/DOWN
+        section = (i > 0) ? &(chunk -> get_section(i-1)) : CM -> get_empty_section();
+        auto section2 =  (i < chunk->section_count-1) ? &(chunk -> get_section(i+1)) : CM -> get_empty_section();
+        for(short x = 0; x < 16 ; x++){
+        for(short z = 0; z < 16 ; z++){
+            id_grid[x+1][0][z+1] =  section -> get_block_state_id(x,15,z);
+            id_grid[x+1][17][z+1] = section2 -> get_block_state_id(x,0,z);
+        }}
+        //WEST/EAST
+        section = (edge_chunks[0] != nullptr) ? &(edge_chunks[0] -> get_section(i)) : CM -> get_empty_section();
+        section2 = (edge_chunks[1] != nullptr) ? &(edge_chunks[1] -> get_section(i)) : CM -> get_empty_section();
+        for(short y = 0; y < 16 ; y++){
+        for(short z = 0; z < 16 ; z++){
+            id_grid[0][y+1][z+1] =  section -> get_block_state_id(15,y,z);
+            id_grid[17][y+1][z+1] = section2 -> get_block_state_id(0,y,z);
+        }}
+        //NORTH/SOUTH
+        section = (edge_chunks[2] != nullptr) ? &(edge_chunks[2] -> get_section(i)) : CM -> get_empty_section();
+        section2 = (edge_chunks[3] != nullptr) ? &(edge_chunks[3] -> get_section(i)) : CM -> get_empty_section();
+        for(short x = 0; x < 16 ; x++){
+        for(short y = 0; y < 16 ; y++){
+            id_grid[x+1][y+1][0] =  section -> get_block_state_id(x,y,15);
+            id_grid[x+1][y+1][17] = section2 -> get_block_state_id(x,y,0);
+        }}
+
+        render_section(render_info , id_grid, Vector3i(chunk -> chunk_index.x , i , chunk -> chunk_index.y));
+    }
+
+    //处理
     if(info.is_center_rendered && info.instance != nullptr){info.instance -> queue_free();info.instance = nullptr;}
 
+    //合并
     Array final_surface = Array();
     final_surface.resize(Mesh::ARRAY_MAX);
     PackedVector3Array vertexs = PackedVector3Array();
@@ -293,12 +374,14 @@ void RenderManager::render_section(ChunkRenderInfo& info , uint32_t id_grid[][18
     Array surface_array = Array();
     surface_array.resize(Mesh::ARRAY_MAX);
 
-    vertex_vec.reserve(65535);
-    uv_vec.reserve(65535);
-    vertex_vec.clear();
-    uv_vec.clear();
-    vertexs.clear();
-    uvs.clear();
+    //渲染数据
+    PackedVector3Array vertexs = PackedVector3Array();
+    PackedVector2Array uvs = PackedVector2Array();
+    std::vector<Vector3> vertex_vec;
+    std::vector<Vector2> uv_vec;
+
+    vertex_vec.reserve(30000);
+    uv_vec.reserve(30000);
 
     int face_count = 0;
     auto& solid_mask = BlockManager::solid_mask;
@@ -339,82 +422,12 @@ void RenderManager::render_section(ChunkRenderInfo& info , uint32_t id_grid[][18
 }
 
 void RenderManager::launch_render(){
-    auto start = TIME -> get_ticks_msec();
+    is_rendering = true;
+    start_time = TIME -> get_ticks_msec();
     if(render_pool.size() > 0){Debugger::get_singliton() -> print("RenderPool Count:" + godot::String::num(render_pool.size()));}
-    for( auto chunk : render_pool ){
-        //处理信息
-        auto& render_info = render_infos[chunk -> chunk_index];
-        render_info.mesh_data.resize(chunk -> section_count);
-        render_info.is_edge_rendered = 0;
-
-        //获取临近区块
-        Chunk* edge_chunks[4];
-        edge_chunks[0] = CM -> get_pin_chunk_ptr(chunk -> chunk_index - Vector2i(1,0) , LOCK_SYMBOL);
-        edge_chunks[1] = CM -> get_pin_chunk_ptr(chunk -> chunk_index + Vector2i(1,0) , LOCK_SYMBOL);
-        edge_chunks[2] = CM -> get_pin_chunk_ptr(chunk -> chunk_index - Vector2i(0,1) , LOCK_SYMBOL);
-        edge_chunks[3] = CM -> get_pin_chunk_ptr(chunk -> chunk_index + Vector2i(0,1) , LOCK_SYMBOL);
-
-        //调制边缘信息
-        if(edge_chunks[0] != nullptr){render_info.is_edge_rendered |= (1 << 0);}
-        if(edge_chunks[1] != nullptr){render_info.is_edge_rendered |= (1 << 1);}
-        if(edge_chunks[2] != nullptr){render_info.is_edge_rendered |= (1 << 2);}
-        if(edge_chunks[3] != nullptr){render_info.is_edge_rendered |= (1 << 3);}
-
-        //构建Section
-        uint32_t id_grid[18][18][18] = {};
-        for(int i = 0;i < chunk->section_count;i++){
-            ChunkSection* container[3][3][3] = {};
-            auto chunk_index = chunk -> chunk_index;
-
-
-            auto section =  &(chunk -> sections[i]);
-            //Center
-            for(short x = 0; x < 16 ; x++){
-            for(short y = 0; y < 16 ; y++){
-            for(short z = 0; z < 16 ; z++){
-                id_grid[x+1][y+1][z+1] =  section -> get_block_state_id(x,y,z);
-            }}}
-            //UP/DOWN
-            section = (i > 0) ? &(chunk -> get_section(i-1)) : CM -> get_empty_section();
-            auto section2 =  (i < chunk->section_count-1) ? &(chunk -> get_section(i+1)) : CM -> get_empty_section();
-            for(short x = 0; x < 16 ; x++){
-            for(short z = 0; z < 16 ; z++){
-                id_grid[x+1][0][z+1] =  section -> get_block_state_id(x,15,z);
-                id_grid[x+1][17][z+1] = section2 -> get_block_state_id(x,0,z);
-            }}
-            //WEST/EAST
-            section = (edge_chunks[0] != nullptr) ? &(edge_chunks[0] -> get_section(i)) : CM -> get_empty_section();
-            section2 = (edge_chunks[1] != nullptr) ? &(edge_chunks[1] -> get_section(i)) : CM -> get_empty_section();
-            for(short y = 0; y < 16 ; y++){
-            for(short z = 0; z < 16 ; z++){
-                id_grid[0][y+1][z+1] =  section -> get_block_state_id(15,y,z);
-                id_grid[17][y+1][z+1] = section2 -> get_block_state_id(0,y,z);
-            }}
-            //NORTH/SOUTH
-            section = (edge_chunks[2] != nullptr) ? &(edge_chunks[2] -> get_section(i)) : CM -> get_empty_section();
-            section2 = (edge_chunks[3] != nullptr) ? &(edge_chunks[3] -> get_section(i)) : CM -> get_empty_section();
-            for(short x = 0; x < 16 ; x++){
-            for(short y = 0; y < 16 ; y++){
-                id_grid[x+1][y+1][0] =  section -> get_block_state_id(x,y,15);
-                id_grid[x+1][y+1][17] = section2 -> get_block_state_id(x,y,0);
-            }}
-
-            render_section(render_info , id_grid, Vector3i(chunk -> chunk_index.x , i , chunk -> chunk_index.y));
-        }
-
-        //构建区块
-        render_chunk(chunk , render_info);
-    }
-
-    //解除区块锁
-    for(int x = render_from.x -1 ; x <= render_to.x +1;x++){
-        for(int y = render_from.y -1  ; y <= render_to.y + 1;y++){
-            auto index = Vector2i(x,y);
-            CM -> unpin_chunk(index , LOCK_SYMBOL);
-        }
-    }
-
-    Debugger::get_singliton() -> print("Finish Rendering!Use " + godot::String::num_int64(TIME -> get_ticks_msec() - start) + "ms\n\n");
+    
+    
+    render_work_id = worker->add_group_task(callable_mp(this,&RenderManager::render_chunk),render_pool.size());
 }
 
 void RenderManager::_bind_methods(){}
