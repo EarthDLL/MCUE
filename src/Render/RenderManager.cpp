@@ -35,6 +35,7 @@
 #include <cstdint>
 #include <iterator>
 #include <vector>
+#include "Tool/Debugger.h"
 
 namespace minecraft{
 /*
@@ -55,9 +56,10 @@ static const Vector3 CUBE_VEC_SET[36] = {
     Vector3(0,1,0), Vector3(1,1,0), Vector3(1,1,1), Vector3(1,1,1), Vector3(0,1,1), Vector3(0,1,0),
     Vector3(1,0,0), Vector3(0,0,0), Vector3(0,0,1), Vector3(0,0,1), Vector3(1,0,1), Vector3(1,0,0),
 };
-static const Vector3 FULL_BLOCK_OFFEST[6]{
-    Vector3i(0,0,-1) , Vector3(0,0,1) , Vector3(-1,0,0), Vector3(1,0,0) , Vector3(0,1,0) , Vector3(0,-1,0)
-};
+
+static const short FULL_BLOCK_OFFEST_X[6] = { 0 , 0 , -1 , 1 , 0 , 0};
+static const short FULL_BLOCK_OFFEST_Y[6] = { 0 , 0 , 0 , 0 , 1 , -1};
+static const short FULL_BLOCK_OFFEST_Z[6] = { -1 , 1 , 0 , 0 , 0 , 0};
 
 // --- BlockModelData ---
 BlockModelData::BlockModelData(uint32_t p_list_index , std::vector<uint32_t> p_uv_list)
@@ -291,40 +293,45 @@ void RenderManager::render_section(ChunkRenderInfo& info , uint32_t id_grid[][18
     Array surface_array = Array();
     surface_array.resize(Mesh::ARRAY_MAX);
 
-    PackedVector3Array vertexs = PackedVector3Array();
-    PackedVector2Array uvs = PackedVector2Array();
-    std::vector<Vector3> vertex_vec;
-    
     vertex_vec.reserve(65535);
+    uv_vec.reserve(65535);
+    vertex_vec.clear();
+    uv_vec.clear();
+    vertexs.clear();
+    uvs.clear();
 
     int face_count = 0;
     auto& solid_mask = BlockManager::solid_mask;
+    
     for(short x = 0; x < 16 ; x++){
     for(short y = 0; y < 16 ; y++){
     for(short z = 0; z < 16 ; z++){
         auto id = id_grid[x+1][y+1][z+1];
         if((solid_mask[id >> 6] & (1ULL << id % 64)) != 0){
-            const auto& block_vertexs = model_vertex_list[model_data[id].vertex_list_index];
+            const auto& model = model_data[id];
+            const auto& block_vertexs = model_vertex_list[model.vertex_list_index];
 
             Vector3 block_pos = Vector3(index.x * 16 + x , index.y*16 + y , index.z * 16 + z);
             Vector3i base_pos = Vector3i(x,y,z);
 
             for(int i=0;i<6;i++){
-                Vector3i next_pos = base_pos + FULL_BLOCK_OFFEST[i];
-                
-                auto next_id = id_grid[next_pos.x+1][next_pos.y+1][next_pos.z+1];
+                auto next_id = id_grid[base_pos.x + FULL_BLOCK_OFFEST_X[i]+1][base_pos.y + FULL_BLOCK_OFFEST_Y[i]+1][base_pos.z + FULL_BLOCK_OFFEST_Z[i]+1];
                 if((solid_mask[next_id >> 6] & (1ULL << next_id % 64)) == 0){
                     for(int j = i*6 ;j < (i+1)*6 ; j++){
                         vertex_vec.emplace_back(block_pos + block_vertexs[j]);
                     }
-                    uvs.append_array((*solid_uv_list)[model_data[id].uv_list[i]]);
+                    for(auto uv : (*solid_uv_list)[model.uv_list[i]]){
+                        uv_vec.emplace_back(uv);
+                    }
                 }
             }
         }
     }}}
 
     vertexs.resize(static_cast<int>(vertex_vec.size()));
+    uvs.resize(static_cast<int>(uv_vec.size()));
     std::copy(vertex_vec.begin(),vertex_vec.end(),vertexs.ptrw());
+    std::copy(uv_vec.begin(),uv_vec.end(),uvs.ptrw());
 
     surface_array[Mesh::ARRAY_VERTEX] = vertexs;
     surface_array[Mesh::ARRAY_TEX_UV] = uvs;
@@ -332,8 +339,8 @@ void RenderManager::render_section(ChunkRenderInfo& info , uint32_t id_grid[][18
 }
 
 void RenderManager::launch_render(){
-    UtilityFunctions::print("start rendering...\n" , TIME -> get_ticks_msec());
-    UtilityFunctions::print("RenderPool Count" , render_pool.size());
+    auto start = TIME -> get_ticks_msec();
+    if(render_pool.size() > 0){Debugger::get_singliton() -> print("RenderPool Count:" + godot::String::num(render_pool.size()));}
     for( auto chunk : render_pool ){
         //处理信息
         auto& render_info = render_infos[chunk -> chunk_index];
@@ -407,7 +414,7 @@ void RenderManager::launch_render(){
         }
     }
 
-    UtilityFunctions::print("Finish rendering...\n\n" , TIME -> get_ticks_msec());
+    Debugger::get_singliton() -> print("Finish Rendering!Use " + godot::String::num_int64(TIME -> get_ticks_msec() - start) + "ms\n\n");
 }
 
 void RenderManager::_bind_methods(){}

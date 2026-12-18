@@ -1,0 +1,39 @@
+[gd_scene format=3 uid="uid://dmr1ergplaa5e"]
+
+[ext_resource type="Script" uid="uid://dgsd8ww0ntkw8" path="res://Scenes/debugger.gd" id="1_o1vrb"]
+
+[node name="Debugger" type="Control" unique_id=1582537921]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_o1vrb")
+
+[node name="Label" type="Label" parent="." unique_id=1124551539]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -72.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_font_sizes/font_size = 30
+horizontal_alignment = 1
+vertical_alignment = 2
+
+[node name="Button" type="Button" parent="." unique_id=1673573694]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -101.0
+offset_bottom = 58.0
+grow_horizontal = 0
+theme_override_font_sizes/font_size = 30
+text = "Save"
+
+[connection signal="pressed" from="Button" to="." method="_on_button_pressed"]

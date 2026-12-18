@@ -1,6 +1,7 @@
 #include "Init.h"
 #include "Blocks/BlockManager.h"
 #include "Tool/Tool.h"
+#include "Tool/Debugger.h"
 #include "Level/World.h"
 #include "Resource/ResManager.h"
 #include "godot_cpp/classes/progress_bar.hpp"
@@ -19,6 +20,7 @@ void GUIInit::_bind_methods(){
 
 void GUIInit::_ready(){
     NOT_IN_EDITOR
+    Debugger* debugger = memnew(Debugger);
     thread = memnew(godot::Thread);
     thread->start(callable_mp(this , &GUIInit::load));
 }

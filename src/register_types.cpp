@@ -17,6 +17,8 @@
 #include "GUI/Init.h"
 #include "Entities/EntityManager.h"
 #include "Input/CameraControlKeyBoard.h"
+#include "Input/CameraControlScreen.h"
+#include "Tool/Debugger.h"
 
 
 using namespace godot;
@@ -39,6 +41,8 @@ void initialize_gdextension_types(ModuleInitializationLevel p_level)
 	GDREGISTER_CLASS(minecraft::DimensionInfo);
 	GDREGISTER_CLASS(minecraft::CameraControl);
 	GDREGISTER_CLASS(minecraft::CameraControlKeyBoard);
+	GDREGISTER_CLASS(minecraft::CameraControlScreen);
+	GDREGISTER_CLASS(minecraft::Debugger);
 }
 
 void uninitialize_gdextension_types(ModuleInitializationLevel p_level) {

@@ -39,6 +39,7 @@ using BaseMaterial3D = godot::BaseMaterial3D;
 using PackedVector2Array = godot::PackedVector2Array;
 using Thread = godot::Thread;
 using Vector3 = godot::Vector3;
+using Vector2 = godot::Vector2;
 using UtilityFunctions = godot::UtilityFunctions;
 using PackedVector3Array = godot::PackedVector3Array;
 using Array = godot::Array;
@@ -74,6 +75,12 @@ protected:
     inline static std::vector<std::vector<Vector3>> model_vertex_list;
     inline static std::unordered_map<std::string,uint32_t> model_vertex_table;
     inline static std::vector<BlockModelData> model_data;
+
+    //渲染数据
+    PackedVector3Array vertexs = PackedVector3Array();
+    PackedVector2Array uvs = PackedVector2Array();
+    std::vector<Vector3> vertex_vec;
+    std::vector<Vector2> uv_vec;
 
     Camera3D* camera = nullptr;
     std::vector<Chunk*> render_pool;

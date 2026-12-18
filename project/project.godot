@@ -13,6 +13,7 @@ config_version=5
 config/name="MCUE2"
 config/version="demo1"
 run/main_scene="uid://dvntl5gevmyd5"
+run/main_loop_type="MinecraftTree"
 config/features=PackedStringArray("4.7", "Mobile")
 boot_splash/bg_color=Color(0.9372549, 0.19607843, 0.23921569, 1)
 boot_splash/stretch_mode=0
@@ -29,6 +30,7 @@ window/size/window_height_override=540
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=4
+window/vsync/vsync_mode.mobile=0
 
 [file_customization]
 
@@ -42,11 +44,12 @@ pointing/emulate_touch_from_mouse=true
 
 [minecraft]
 
-render/view_range=8
+render/view_range=12
 gui/capture_point=true
 gui/capture_point.editor=false
 overworld/environment="uid://d6rmrvxe0q1f"
-control/base_speed=Vector3(0.5, 0.25, 0.5)
+control/base_speed=Vector3(0.8, 0.8, 0.8)
+debugger/use_log_file=true
 
 [physics]
 

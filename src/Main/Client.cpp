@@ -5,6 +5,7 @@
 #include "Level/World.h"
 #include "Tool/SettingGetter.h"
 #include "Input/CameraControlKeyBoard.h"
+#include "Input/CameraControlScreen.h"
 #include "godot_cpp/classes/camera3d.hpp"
 #include "godot_cpp/classes/environment.hpp"
 #include "godot_cpp/classes/os.hpp"
@@ -82,7 +83,7 @@ void Client::_ready(){
     if(godot::OS::get_singleton() -> get_name() == "Windows"){
         camera_control = memnew(CameraControlKeyBoard);
     }else{
-        camera_control = memnew(CameraControl);
+        camera_control = memnew(CameraControlScreen);
     }
     add_child(camera_control);
 }

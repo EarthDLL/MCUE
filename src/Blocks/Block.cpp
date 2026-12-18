@@ -82,6 +82,10 @@ uint16_t BlockProperty::get_value_index(uint16_t value){
 	return 0;
 }
 
+uint16_t BlockProperty::get_multiplier(){
+	return 0;
+}
+
 bool BoolBlockProperty::is_value_valid(int value){
 	return true;
 }
