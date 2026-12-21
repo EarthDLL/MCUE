@@ -1,0 +1,25 @@
+{
+	"disabled_build_options": {
+		"disable_navigation_2d": true,
+		"disable_xr": true,
+		"forward_plus_renderer": false,
+		"graphite": false,
+		"module_godot_physics_3d_enabled": false,
+		"module_openxr_enabled": false
+	},
+	"disabled_classes": [
+		"AnimationNode",
+		"CSGShape3D",
+		"GridMap",
+		"HTTPRequest",
+		"IKModifier3D",
+		"LimitAngularVelocityModifier3D",
+		"LookAtModifier3D",
+		"ModifierBoneTarget3D",
+		"PhysicalBoneSimulator3D",
+		"SpringBoneCollision3D",
+		"VehicleBody3D",
+		"VisualShaderNode"
+	],
+	"type": "build_profile"
+}
