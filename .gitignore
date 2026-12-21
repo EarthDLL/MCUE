@@ -3,6 +3,7 @@
 .godot/
 
 # Ignore library files but not the gdextension file
+/build/
 /bin/**
 !project/bin/*.gdextension
 
