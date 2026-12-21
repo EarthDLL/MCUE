@@ -17,6 +17,8 @@ except Exception:
     # We apply platform specific toolchains via our custom tools.
     env = Environment(tools=["default"], PLATFORM="")
 
+env.Append(CPPDEFINES=["DISABLE_DEPRECATED","GODOT_VERSION_MINOR=7"])
+
 try:
     Import("api_version")
     env["api_version"] = api_version
