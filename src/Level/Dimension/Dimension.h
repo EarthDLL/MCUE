@@ -18,7 +18,8 @@ namespace minecraft{
         GDCLASS(Dimension , godot::Node3D)
 
         protected:
-            std::string id = "";
+            uint8_t id = 0;
+            std::string strid = "";
             godot::Ref<DimensionInfo> info;
             bool is_default = false;
 
@@ -29,7 +30,7 @@ namespace minecraft{
         public:
             virtual ~Dimension();
             Dimension();
-            Dimension(World* _world,godot::Ref<DimensionInfo> info);
+            Dimension(World* _world,godot::Ref<DimensionInfo> info , uint8_t p_id);
 
             void _ready() override;
             static void _bind_methods();

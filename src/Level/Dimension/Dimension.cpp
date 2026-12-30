@@ -7,8 +7,8 @@
 
 using namespace minecraft;
 
-Dimension::Dimension(World* _world,godot::Ref<DimensionInfo> info)
-    :id(info -> get_id().utf8().get_data())  , is_default(info -> get_default()) , world(_world){
+Dimension::Dimension(World* _world,godot::Ref<DimensionInfo> info , uint8_t p_id)
+    :strid(info -> get_id().utf8().get_data())  , is_default(info -> get_default()) , world(_world) , id(p_id){
         if(is_default){
             world -> set_default_dimension(this);
         }
@@ -50,5 +50,5 @@ World* Dimension::get_world(){
 }
 
 std::string Dimension::get_id(){
-    return id;
+    return strid;
 }

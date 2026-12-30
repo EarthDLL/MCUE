@@ -36,7 +36,7 @@ void World::_enter_tree(){
 }
 
 void World::register_dimension(godot::Ref<DimensionInfo> info){
-    Dimension* di = memnew(Dimension(this , info));
+    Dimension* di = memnew(Dimension(this , info , dimension_count++));
     call_deferred("add_child",di);
     dimensions.push_back(di);
 }

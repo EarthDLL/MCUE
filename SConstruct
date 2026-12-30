@@ -20,6 +20,8 @@ localEnv = Environment(tools=["default"], PLATFORM="")
 
 customs = ["custom.py"]
 customs = [os.path.abspath(path) for path in customs]
+if "use_mingw" not in ARGUMENTS:
+    ARGUMENTS["use_mingw"] = "yes"
 
 opts = Variables(customs, ARGUMENTS)
 opts.Update(localEnv)

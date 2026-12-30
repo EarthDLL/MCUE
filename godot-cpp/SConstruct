@@ -18,6 +18,7 @@ except Exception:
     env = Environment(tools=["default"], PLATFORM="")
 
 env.Append(CPPDEFINES=["DISABLE_DEPRECATED","GODOT_VERSION_MINOR=7"])
+env.Append(tools = ['mingw'])
 
 try:
     Import("api_version")
@@ -48,6 +49,7 @@ if profile:
     elif os.path.isfile(profile + ".py"):
         customs.append(profile + ".py")
 opts = Variables(customs, ARGUMENTS)
+opts.Add(BoolVariable("use_mingw", "Force using mingw", True))
 cpp_tool = Tool("godotcpp", toolpath=[Dir("tools").srcnode().abspath])
 cpp_tool.options(opts, env)
 opts.Update(env)

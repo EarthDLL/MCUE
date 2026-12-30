@@ -1,13 +1,13 @@
-#include "Player.h"
+#include "EntityConfig.h"
+#include "Components/EntityMovableComponent.h"
+#include <algorithm>
 
 using namespace minecraft;
 
-void Player::bind_camera(godot::Camera3D* new_camera){
-    camera = new_camera;
-}
+EntityConfig make_player(){
+    EntityConfig config{};
+    config.type_id = "minecraft:player";
+    config.components.emplace_back(EntityMovableComponent{});
 
-void Player::tick(){
-    if(camera != nullptr){
-        camera->set_global_position(position);
-    }
+    return std::move(config);
 }

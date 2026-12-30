@@ -6,12 +6,14 @@
 #include "godot_cpp/classes/node.hpp"
 #include "godot_cpp/classes/thread.hpp"
 #include "godot_cpp/classes/wrapped.hpp"
-#include "Entities/Player.h"
 #include "Level/Dimension/Dimension.h"
+#include <cstdint>
 #include <memory>
 #include <vector>
 
 namespace minecraft{
+
+    class Player;
 
     class World : public godot::Node{
         GDCLASS(World , godot::Node)
@@ -19,6 +21,7 @@ namespace minecraft{
         protected:
             std::vector<std::shared_ptr<Player>> players;
             std::vector<Dimension*> dimensions;
+            uint8_t dimension_count = 0;
 
             godot::Ref<godot::Thread> load_thread;
             
